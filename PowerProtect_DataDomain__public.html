@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dell PowerProtect &amp; Data Domain — La cyber-résilience simplifiée (version publique)</title>
+<style>
+:root{--blue:#0672CB;--blue2:#0A5AA3;--navy:#0B2E5B;--ink:#16202B;--grey:#56636F;--mute:#8A96A3;--line:#E2E8EF;--soft:#F5F8FB;--tint:#EAF3FC;--sky:#CFE4F8;--ok:#1E8A4C;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;color:var(--ink);font-family:"Segoe UI","Roboto","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:#fff;box-shadow:0 0 0 1px var(--line)}
+#deck{position:absolute;left:0;top:0;width:1920px;transition:transform .7s cubic-bezier(.65,.05,.25,1)}
+.slide{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fff}
+.frame{position:absolute;inset:0;padding:84px 110px 96px}
+.topbar{position:absolute;left:0;top:0;right:0;height:8px;background:linear-gradient(90deg,var(--blue) 0 22%,var(--sky) 22% 100%)}
+.eyebrow{font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);font-weight:700;margin:0 0 14px}
+h1{font-size:76px;line-height:1.05;margin:0;font-weight:300;letter-spacing:-.01em;color:var(--navy)}
+h2{font-size:58px;line-height:1.08;margin:0 0 44px;font-weight:300;color:var(--navy);letter-spacing:-.01em}
+h2 b,h1 b{font-weight:700;color:var(--blue)}
+h3{font-size:30px;margin:0 0 14px;color:var(--navy);font-weight:600}
+p,li{font-size:26px;line-height:1.42;color:var(--grey)}
+ul{margin:0;padding-left:28px} li{margin:0 0 8px} li::marker{color:var(--blue)}
+strong{color:var(--ink);font-weight:700}
+.foot{position:absolute;left:110px;right:110px;bottom:34px;display:flex;justify-content:space-between;align-items:flex-end;gap:40px;font-size:15px;color:var(--mute)}
+.foot .brand{font-weight:700;letter-spacing:.08em;color:var(--navy);white-space:nowrap}
+.foot .brand span{color:var(--blue)}
+.foot .src{text-align:right;max-width:1300px;line-height:1.35}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:34px 36px;color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:#fff;border:1.5px solid var(--sky);color:var(--navy);font-size:22px;font-weight:600;cursor:default;transition:all .2s}
+.chip:hover{border-color:var(--blue);background:var(--tint)}
+.big{font-size:84px;font-weight:300;color:var(--blue);line-height:1;letter-spacing:-.02em}
+.big small{font-size:.45em;font-weight:400}
+.grid{display:grid;gap:32px}
+.icon{width:64px;height:64px;border-radius:14px;background:var(--tint);color:var(--blue);display:flex;align-items:center;justify-content:center;margin-bottom:22px}
+.icon svg{width:36px;height:36px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn{font:inherit;font-size:20px;font-weight:600;padding:12px 22px;border-radius:10px;border:1.5px solid var(--sky);background:#fff;color:var(--navy);cursor:pointer;transition:all .2s}
+.btn:hover{border-color:var(--blue)}
+.btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+/* reveal */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .6s ease,transform .6s ease}
+.slide.active .reveal{opacity:1;transform:none}
+.slide.active .d1{transition-delay:.1s}.slide.active .d2{transition-delay:.2s}.slide.active .d3{transition-delay:.3s}.slide.active .d4{transition-delay:.4s}.slide.active .d5{transition-delay:.5s}.slide.active .d6{transition-delay:.6s}
+@media (prefers-reduced-motion:reduce){.reveal{transition:none;opacity:1;transform:none}#deck{transition:none}}
+/* nav */
+.nav{position:fixed;right:22px;bottom:18px;display:flex;align-items:center;gap:10px;z-index:10;font-family:inherit}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:20px;cursor:pointer;box-shadow:0 2px 8px rgba(11,46,91,.08)}
+.nav button:hover{border-color:var(--blue);color:var(--blue)}
+.counter{font-size:15px;color:var(--navy);font-weight:600;background:#fff;border:1px solid var(--line);padding:9px 14px;border-radius:999px;min-width:74px;text-align:center}
+.progress{position:fixed;left:0;bottom:0;height:4px;background:var(--blue);z-index:10;transition:width .5s}
+.help{position:fixed;left:18px;bottom:18px;font-size:13px;color:var(--mute);z-index:10}
+/* s1 */
+.s1 .hero{position:absolute;right:-80px;top:130px;width:1080px}
+.s1 .titlebox{position:absolute;left:110px;top:250px;width:770px}
+.s1 .rule{width:120px;height:6px;background:var(--blue);margin:40px 0 34px}
+.s1 .sub{font-size:40px;color:var(--blue);font-weight:600;margin:22px 0 0}
+.s1 .tag{font-size:28px;color:var(--grey);margin:0}
+.s1 .meta{position:absolute;left:110px;bottom:90px;font-size:22px;color:var(--mute);letter-spacing:.04em}
+/* s2 */
+.stat4{grid-template-columns:repeat(4,1fr);margin-top:10px}
+.stat4 .card{padding:44px 36px;min-height:360px;border-top:6px solid var(--blue)}
+.stat4 p{font-size:25px;margin:22px 0 0}
+.keymsg{margin-top:50px;display:flex;align-items:center;gap:30px;background:var(--tint);border-left:8px solid var(--blue);border-radius:0 14px 14px 0;padding:34px 44px;color:var(--navy);font-size:34px;line-height:1.35}
+.keymsg b{color:var(--blue)}
+/* s3 layers */
+.layers{display:flex;flex-direction:column;gap:18px}
+.layer{display:grid;grid-template-columns:360px 1fr;align-items:center;border-radius:14px;border:1px solid var(--line);background:#fff;min-height:140px;overflow:hidden;color:var(--ink)}
+.layer .lab{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 34px;background:var(--tint);color:var(--navy);font-size:27px;font-weight:700;border-right:4px solid var(--blue)}
+.layer .lab small{font-size:18px;color:var(--grey);font-weight:400;margin-top:6px}
+.layer .body{padding:22px 34px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.layer .desc{flex-basis:100%;font-size:21px;color:var(--grey);margin:4px 0 0;min-height:30px}
+.layer.l2 .lab{background:var(--blue);color:#fff;border-right-color:var(--navy)} .layer.l2 .lab small{color:#DDEBFA}
+/* s4 outcomes */
+.out4{grid-template-columns:repeat(4,1fr)}
+.out4 .card{background:#fff;min-height:640px;display:flex;flex-direction:column}
+.out4 h3{font-size:38px}
+.out4 .big{margin:18px 0 6px}
+.out4 .cap{font-size:20px;color:var(--grey);margin:0 0 22px;min-height:52px}
+.out4 ul li{font-size:23px}
+/* s5 */
+.col3{grid-template-columns:1.15fr 1fr 1fr}
+.col3 .card{min-height:690px}
+.col3 li{font-size:23px}
+.dia{display:flex;flex-direction:column;gap:14px;margin:12px 0 26px}
+.dia div{background:#fff;border:1.5px solid var(--sky);border-radius:12px;padding:16px 20px;font-size:23px;color:var(--navy);font-weight:600;position:relative}
+.dia div span{display:block;font-size:18px;color:var(--grey);font-weight:400}
+.dia div:not(:last-child)::after{content:"";position:absolute;left:36px;bottom:-15px;width:2px;height:14px;background:var(--blue)}
+.hl{font-size:48px;color:var(--blue);font-weight:300}
+/* s6 map */
+.mapwrap{display:grid;grid-template-columns:1080px 1fr;gap:44px}
+#map{width:1080px;height:700px}
+#map .cap{cursor:pointer;transition:opacity .2s}
+#map.dim .cap{opacity:.25} #map.dim .cap.sel{opacity:1}
+.seglist{display:flex;flex-direction:column;gap:10px}
+.seg{display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:#fff;color:var(--ink);transition:all .2s}
+.seg:hover,.seg.sel{border-color:var(--blue);background:var(--tint)}
+.seg b{font-size:23px;color:var(--navy)} .seg b small{display:block;font-size:16px;color:var(--grey);font-weight:400;margin-top:2px}
+.seg span{font-size:19px;color:var(--grey);line-height:1.3}
+/* s7 compare */
+.cmp-top{display:flex;justify-content:space-between;align-items:center;margin:-18px 0 18px}
+.cmp-top .grp{display:flex;gap:10px;align-items:center}
+.cmp-top .grp label{font-size:18px;color:var(--mute);margin-right:6px;text-transform:uppercase;letter-spacing:.08em}
+#bars{display:flex;flex-direction:column;gap:12px;margin-bottom:26px}
+.bar{display:grid;grid-template-columns:250px 1fr 210px;align-items:center;gap:18px;transition:opacity .25s}
+.bar .n{font-size:22px;font-weight:600;color:var(--navy);text-align:right}
+.bar .track{height:34px;background:var(--soft);border-radius:8px;position:relative;overflow:hidden}
+.bar .fill{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--blue);transition:left .6s ease,width .6s ease}
+.bar.flash .fill{background:repeating-linear-gradient(135deg,var(--blue) 0 14px,#2C8BE0 14px 28px)}
+.bar .v{font-size:22px;font-weight:700;color:var(--ink)}
+.bar.na .v{color:var(--mute);font-weight:400}
+.bar.off{opacity:.22}
+table.cmp{width:100%;border-collapse:collapse;font-size:21px}
+table.cmp th,table.cmp td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:center;color:var(--ink);transition:background .25s,opacity .25s}
+table.cmp th{font-size:20px;color:#fff;background:var(--navy);font-weight:600}
+table.cmp th:first-child{background:#fff}
+table.cmp td:first-child{text-align:left;color:var(--grey);font-weight:600;width:270px}
+table.cmp td.off,table.cmp th.off{opacity:.25}
+table.cmp td.on{background:var(--tint)}
+/* s8/s9 */
+.two{grid-template-columns:1fr 1fr;gap:44px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:10px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 26px;color:var(--ink)}
+.tile .big{font-size:64px}
+.tile p{font-size:21px;margin:8px 0 0}
+.vs{display:flex;flex-direction:column;gap:12px;margin:8px 0 26px}
+.vsrow{display:grid;grid-template-columns:170px 1fr 70px;gap:14px;align-items:center;font-size:20px;color:var(--navy);font-weight:600}
+.vsrow .t{height:28px;background:var(--soft);border-radius:6px;overflow:hidden}
+.vsrow .f{height:100%;width:0;background:var(--blue);border-radius:6px;transition:width 1s ease .3s}
+.vsrow.g .f{background:#9DB3C9}
+.scale{position:relative;height:120px;margin:40px 10px 10px}
+.scale .ln{position:absolute;left:0;right:0;top:44px;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--sky),var(--blue) 33%,var(--navy))}
+.scale .pt{position:absolute;top:22px;transform:translateX(-50%);text-align:center}
+.scale .pt i{display:block;width:56px;height:56px;border-radius:50%;background:#fff;border:6px solid var(--blue);margin:0 auto}
+.scale .pt b{display:block;font-size:30px;color:var(--navy);margin-top:12px}
+.scale .pt span{font-size:18px;color:var(--grey)}
+/* s10 */
+.ppo{grid-template-columns:600px 1fr;gap:44px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.stack div{border-radius:14px;padding:26px 30px;font-size:21px;line-height:1.35}
+.stack b{display:block;font-size:27px;margin-bottom:6px}
+.stack .a{background:var(--navy);color:#DCE8F5}.stack .a b{color:#fff}
+.stack .b{background:var(--blue);color:#E6F1FC}.stack .b b{color:#fff}
+.stack .c{background:var(--tint);color:var(--grey);border:1.5px solid var(--sky)}.stack .c b{color:var(--navy)}
+.inno{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.inno div{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:#fff;color:var(--ink)}
+.inno b{display:block;font-size:22px;color:var(--navy);margin-bottom:4px}
+.inno span{font-size:18px;color:var(--grey);line-height:1.3;display:block}
+.ai{margin-top:16px;display:flex;gap:22px;align-items:center;background:var(--tint);border-radius:14px;padding:22px 28px;color:var(--navy);font-size:22px}
+.ai b{font-size:24px}
+.eco{margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:20px;color:var(--grey)}
+/* s11 */
+.cr{grid-template-columns:760px 1fr;gap:50px}
+.cr img{width:760px;border-radius:14px}
+.three{display:flex;flex-direction:column;gap:18px}
+.three .card{display:grid;grid-template-columns:110px 1fr;gap:24px;align-items:center;padding:26px 30px;background:#fff}
+.three .L{width:96px;height:96px;border-radius:50%;background:var(--blue);color:#fff;font-size:54px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.three h3{margin:0 0 6px;font-size:30px}
+.three p{margin:0;font-size:22px;line-height:1.35}
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.marks div{background:var(--soft);border-radius:10px;padding:14px 18px;font-size:19px;color:var(--grey);line-height:1.3}
+.marks b{color:var(--navy)}
+/* s12 */
+.mc{grid-template-columns:860px 1fr;gap:50px;align-items:center}
+.mc img{width:860px}
+.mcl{display:flex;flex-direction:column;gap:16px}
+.mcl div{display:grid;grid-template-columns:8px 1fr;gap:22px;background:#fff;color:var(--ink)}
+.mcl div::before{content:"";background:var(--blue);border-radius:4px}
+.mcl b{display:block;font-size:27px;color:var(--navy);margin-bottom:4px}
+.mcl span{font-size:21px;color:var(--grey);line-height:1.35}
+/* s13 selector */
+.sel{grid-template-columns:780px 1fr;gap:50px}
+.q{margin-bottom:34px}
+.q .ql{font-size:20px;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);font-weight:700;margin-bottom:14px}
+.q .opts{display:flex;flex-wrap:wrap;gap:10px}
+.capv{font-size:56px;color:var(--blue);font-weight:300;margin:0 0 6px}
+input[type=range]{width:100%;accent-color:var(--blue);height:30px}
+.ticks{display:flex;justify-content:space-between;font-size:16px;color:var(--mute)}
+.chk{display:flex;align-items:center;gap:14px;font-size:22px;color:var(--navy);cursor:pointer}
+.chk input{width:26px;height:26px;accent-color:var(--blue)}
+.reco{background:var(--navy);color:#DCE8F5;border-radius:18px;padding:46px 52px;min-height:700px;position:relative}
+.reco .k{font-size:20px;text-transform:uppercase;letter-spacing:.14em;color:#8FC1F0;font-weight:700}
+.reco .m{font-size:72px;color:#fff;font-weight:300;margin:12px 0 8px;line-height:1.05}
+.reco .w{font-size:25px;line-height:1.45;color:#DCE8F5;margin:0 0 28px}
+.reco .specs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.reco .specs div{background:rgba(255,255,255,.08);border-radius:12px;padding:16px 18px;color:#fff;font-size:28px;font-weight:600}
+.reco .specs span{display:block;font-size:15px;color:#8FC1F0;font-weight:400;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.reco .alt{font-size:21px;color:#B9D3EC;border-top:1px solid rgba(255,255,255,.15);padding-top:20px}
+.reco .alt b{color:#fff}
+.reco .disc{position:absolute;left:52px;right:52px;bottom:28px;font-size:15px;color:#7FA3C8}
+.fadeIn{animation:fi .35s ease}
+@keyframes fi{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* s14 */
+.adv{grid-template-columns:repeat(4,1fr);gap:24px}
+.adv .card{background:#fff;border-top:6px solid var(--blue);min-height:290px}
+.adv p{font-size:22px;margin:14px 0 0}
+.svc{margin-top:36px;display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.svc div{background:var(--tint);border-radius:14px;padding:26px 28px;color:var(--grey);font-size:21px;line-height:1.35}
+.svc b{display:block;color:var(--navy);font-size:25px;margin-bottom:6px}
+/* s15 */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:20px;position:relative}
+.steps::before{content:"";position:absolute;left:60px;right:60px;top:44px;height:4px;background:var(--sky)}
+.step{position:relative;padding:0 26px}
+.step i{display:flex;width:92px;height:92px;border-radius:50%;background:var(--blue);color:#fff;font-style:normal;font-size:40px;font-weight:700;align-items:center;justify-content:center;position:relative;box-shadow:0 0 0 10px #fff}
+.step b{display:block;font-size:30px;color:var(--navy);margin:30px 0 10px}
+.step span{font-size:22px;color:var(--grey);line-height:1.4}
+.closing{position:absolute;left:110px;right:110px;bottom:120px;display:flex;align-items:center;justify-content:space-between;background:var(--tint);border-radius:18px;padding:40px 54px;color:var(--navy)}
+.closing .t{font-size:46px;font-weight:300}.closing .t b{color:var(--blue);font-weight:700}
+.closing img{height:210px;margin:-60px -20px -60px 0;mix-blend-mode:multiply}
+/* print */
+@media print{
+ @page{size:1920px 1080px;margin:0}
+ html,body{overflow:visible;height:auto}
+ #stage{position:static;transform:none!important;overflow:visible;height:auto;box-shadow:none}
+ #deck{position:static;transform:none!important}
+ .slide{page-break-after:always;break-after:page}
+ .nav,.progress,.help{display:none!important}
+ .reveal{opacity:1!important;transform:none!important}
+}
+
+/* public version additions */
+.s1 .titlebox{width:1000px}
+.pills{position:absolute;right:110px;top:250px;width:620px;height:460px}
+.pill{position:absolute;right:0;height:110px;border-radius:55px;display:block}
+.pill.p1{top:0;width:520px;background:var(--tint)}
+.pill.p2{top:150px;width:440px;background:var(--sky)}
+.pill.p3{top:300px;width:360px;background:var(--blue)}
+.s1 .reveal.pill{transform:translateX(80px)}
+.s1.active .reveal.pill{transform:none}
+.stat3{grid-template-columns:repeat(3,1fr);margin-top:10px}
+.stat3 .card{padding:44px 40px;min-height:380px;border-top:6px solid var(--blue)}
+.stat3 p{font-size:25px;margin:22px 0 0}
+.big.word{font-size:66px}
+.inno.pil div{min-height:170px}
+.ag{position:relative;width:760px;height:310px;background:var(--soft);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:var(--ink)}
+.ag .n{position:absolute;top:60px;width:200px;height:160px;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:600;line-height:1.25}
+.ag .prod{left:30px;background:#fff;border:1.5px solid var(--sky);color:var(--navy)}
+.ag .vault{right:30px;background:var(--navy);color:#fff;z-index:3}
+.ag .lane{position:absolute;left:230px;right:230px;top:139px;border-top:3px dashed var(--blue)}
+.ag .gate{position:absolute;left:325px;top:102px;width:110px;height:76px;border:2px solid var(--blue);border-radius:10px;background:#fff;color:var(--blue);font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center;z-index:2}
+.ag .dot{position:absolute;top:132px;left:232px;width:16px;height:16px;border-radius:4px;background:var(--blue);opacity:0;z-index:1}
+.slide.active .ag .dot{animation:flow 3.6s linear infinite}
+.slide.active .ag .dot:nth-of-type(2){animation-delay:1.2s}
+.slide.active .ag .dot:nth-of-type(3){animation-delay:2.4s}
+@keyframes flow{0%{left:232px;opacity:0}8%{opacity:1}92%{opacity:1}100%{left:514px;opacity:0}}
+.ag .agcap{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:18px;color:var(--grey)}
+@media (prefers-reduced-motion:reduce){.slide.active .ag .dot{animation:none;opacity:0}}
+.mc2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.mc2>div{background:#fff;border:1px solid var(--line);border-left:8px solid var(--blue);border-radius:14px;padding:34px 40px;min-height:170px;color:var(--ink)}
+.mc2>div.wide{grid-column:1/-1}
+.mc2 b{display:block;font-size:30px;color:var(--navy);margin-bottom:8px}
+.mc2 span{font-size:23px;color:var(--grey);line-height:1.4}
+.ppo .ai{display:block}
+.pub{display:inline-block;margin-left:16px;padding:6px 14px;border-radius:999px;background:var(--tint);color:var(--blue);font-size:16px;letter-spacing:.08em;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="stage"><div id="deck">
+
+<!-- 1 -->
+<section class="slide s1" data-slide-number="1">
+ <div class="topbar"></div>
+ <div class="pills"><span class="pill p1 reveal d1"></span><span class="pill p2 reveal d2"></span><span class="pill p3 reveal d3"></span></div>
+ <div class="titlebox">
+  <p class="eyebrow reveal">Dell Technologies · Data Protection</p>
+  <h1 class="reveal d1">Dell <b>PowerProtect</b><br>&amp; PowerProtect Data Domain</h1>
+  <p class="sub reveal d2">La cyber-résilience simplifiée</p>
+  <div class="rule reveal d3"></div>
+  <p class="tag reveal d3">Outcomes, positionnement des gammes, avantages et comparaison des modèles</p>
+ </div>
+ <div class="meta reveal d4">Steve Leherpeux · Dell Technologies France · Version publique, décembre 2026</div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-slide-number="2"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Le contexte</p>
+ <h2 class="reveal d1">Pourquoi la cyber-résilience est devenue <b>critique</b></h2>
+ <div class="grid stat3">
+  <div class="card reveal d1"><div class="big"><span class="count" data-to="94">94</span><small> %</small></div><p>des attaques ransomware ont donné lieu à une <strong>tentative de compromission des sauvegardes</strong>*</p></div>
+  <div class="card reveal d2"><div class="big word">Ciblées</div><p>Les ransomwares visent de plus en plus <strong>les données de sauvegarde elles-mêmes</strong>, pour supprimer toute option de restauration</p></div>
+  <div class="card reveal d3"><div class="big word">Complexes</div><p>Trop d'outils, trop de consoles, des workflows fragmentés : <strong>la complexité devient un risque</strong></p></div>
+ </div>
+ <div class="keymsg reveal d4"><div>Sauvegarder ne suffit plus : il faut pouvoir <b>restaurer des données saines, vite et en confiance</b>.</div></div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">* Sophos, State of Ransomware 2024 (formulation à vérifier dans le rapport). Sources : blog Dell « Cyber Resilience, Simplified » (mai 2026) ; FAQ PowerProtect One, dell.com.</div></div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-slide-number="3"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Le portefeuille</p>
+ <h2 class="reveal d1">Le portefeuille PowerProtect <b>en un coup d'œil</b></h2>
+ <div class="layers">
+  <div class="layer reveal d1"><div class="lab">Orchestration &amp; gestion<small>Piloter la protection</small></div>
+   <div class="body"><span class="chip" data-d="Data Manager et Data Domain réunis sur un plan de contrôle unique, avec une architecture ouverte.">PowerProtect One</span><span class="chip" data-d="Protection des workloads modernes : on-premises, virtuels, cloud-native et multicloud.">PowerProtect Data Manager</span><span class="chip" data-d="PowerProtect Data Manager, NetWorker, Avamar, RecoverPoint for VMs, Data Protection Advisor.">Data Protection Suite</span><p class="desc">PowerProtect One réunit Data Manager et Data Domain sur un plan de contrôle unique, avec une architecture ouverte.</p></div></div>
+  <div class="layer l2 reveal d2"><div class="lab">Stockage de protection<small>La fondation Data Domain</small></div>
+   <div class="body"><span class="chip" data-d="Edge, ROBO et PME : 8–40 TB en 2U.">DD3410</span><span class="chip" data-d="Mid-market : 12–256 TB, jusqu'à 67 TB/h.">DD6410</span><span class="chip" data-d="All-Flash NVMe, 220 TB utiles, restaurations rapides.">All-Flash Ready Node</span><span class="chip" data-d="Large Enterprise : 192–768 TB, haute disponibilité, Cloud Tier.">DD9410</span><span class="chip" data-d="Capacité maximale : 576 TB – 2,1 PB, 130 TB/h.">DD9910</span><span class="chip" data-d="All-Flash Enterprise : 272 TB – 1,1 PB, restaurations jusqu'à 4x plus rapides.">DD9910F</span><span class="chip" data-d="Data Domain Virtual Edition : software-defined, jusqu'à 384 TB utiles.">DDVE</span><p class="desc">Appliances PowerProtect Data Domain et Data Domain Virtual Edition (software-defined, on-premises et cloud).</p></div></div>
+  <div class="layer reveal d3"><div class="lab">Isolation &amp; récupération<small>Restaurer en confiance</small></div>
+   <div class="body"><span class="chip" data-d="Coffre-fort isolé avec air gap opérationnel et immutabilité.">PowerProtect Cyber Recovery</span><span class="chip" data-d="Analyse du contenu complet des sauvegardes : 99,99 % de précision dans la détection de la corruption.">Cyber Detect</span><span class="chip" data-d="Une offre de coffre standardisée, rapide à déployer.">Cyber Recovery Essentials</span><p class="desc">Coffre-fort isolé (air gap opérationnel), immutabilité et analyses du contenu des sauvegardes.</p></div></div>
+  <div class="layer reveal d4"><div class="lab">Services &amp; garanties<small>Réduire le risque</small></div>
+   <div class="body"><span class="chip" data-d="Déploiement au niveau solution, prêt pour la production.">ProDeploy / ProDeploy Plus</span><span class="chip" data-d="Experts certifiés pour restaurer rapidement après une attaque.">Incident Response &amp; Recovery</span><span class="chip" data-d="Méthodologies éprouvées et conseil pour votre stratégie.">Advisory &amp; Design</span><span class="chip" data-d="Garanties Cyber Recovery et déduplication (conditions applicables).">Garanties cyber-résilience</span><p class="desc">Du déploiement à la reprise après attaque, avec des garanties Cyber Recovery et déduplication (sous conditions).</p></div></div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Survolez une solution pour en voir le détail. Sources : dell.com (PowerProtect One, Cyber Resilience) ; Dell PowerProtect Cyber Recovery Solution Brief ; présentation client PowerProtect Data Domain.</div></div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-slide-number="4"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Les outcomes</p>
+ <h2 class="reveal d1">Ce que nos clients <b>obtiennent</b></h2>
+ <div class="grid out4">
+  <div class="card reveal d1"><h3>Rapide</h3><div class="big"><span class="count" data-to="130">130</span><small> TB/h</small></div><p class="cap">jusqu'à, en DD Boost (DD9910 / DD9910F)</p><ul><li>Fenêtres de sauvegarde plus courtes</li><li>Restaurations plus rapides</li><li>SLA tenus</li></ul></div>
+  <div class="card reveal d2"><h3>Efficace</h3><div class="big"><span class="count" data-to="75">75</span><small>:1</small></div><p class="cap">déduplication typique sur les appliances PowerProtect</p><ul><li>Moins de capacité à acheter</li><li>Moins de place</li><li>Moins d'énergie</li></ul></div>
+  <div class="card reveal d3"><h3>Sécurisé</h3><div class="big"><span class="count" data-to="75">75</span><small> %</small></div><p class="cap">d'indisponibilité en moins, jusqu'à, avec Cyber Recovery</p><ul><li>Immutabilité</li><li>Zero Trust</li><li>Data Invulnerability Architecture</li></ul></div>
+  <div class="card reveal d4"><h3>Simple</h3><div class="big"><span class="count" data-to="50">50</span><small> %</small></div><p class="cap">de charge d'administration en moins avec PowerProtect One</p><ul><li>Déploiement <strong>75 % plus rapide</strong></li><li>Un plan de contrôle unique</li></ul></div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">130 TB/h : fiche technique Data Domain. 75:1 : tests internes Dell et télémétrie terrain, déc. 2025. 75 % : étude Forrester Total Economic Impact, PowerProtect Cyber Recovery. 50 % : analyse interne Dell, oct. 2025 ; 75 % : analyse interne Dell, avr. 2026. Les résultats réels peuvent varier.</div></div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-slide-number="5"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">La technologie</p>
+ <h2 class="reveal d1">Data Domain, <b>la fondation</b> de la cyber-résilience</h2>
+ <div class="grid col3">
+  <div class="card reveal d1"><h3>Sécurité : défense en profondeur</h3>
+   <ul><li>Système de fichiers <strong>DDFS invisible pour les malwares</strong></li><li>Chiffrement : TLS 1.2 256 bits en transit, bibliothèques FIPS 140-2 au repos</li><li><strong>Retention Lock Compliance</strong> (SEC 17a-4(f)) et horloge sécurisée</li><li>MFA, RBAC, Hardware Root of Trust, Secure Boot</li></ul></div>
+  <div class="card reveal d2"><h3>Durabilité : Data Invulnerability Architecture</h3>
+   <div class="dia"><div>Stocké correctement<span>Validation après écriture</span></div><div>Reste correct<span>Détection continue et auto-réparation</span></div><div>Restauré correctement<span>Chaque restauration est vérifiée</span></div></div>
+   <div class="hl"><b style="font-weight:700">100 %</b> des données</div><p style="margin:4px 0 0;font-size:22px">validées de bout en bout</p></div>
+  <div class="card reveal d3"><h3>Efficacité : DD Boost</h3>
+   <ul><li>Déduplication à la source : <strong>moins de trafic réseau</strong>, moins d'impact sur les clients</li><li>Segments variables de <strong>8 KB</strong> en moyenne, traités inline</li></ul>
+   <div class="hl" style="margin-top:30px"><b style="font-weight:700">75:1</b></div><p style="margin:4px 0 0;font-size:22px">déduplication typique sur les appliances PowerProtect</p></div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Sources : présentation client PowerProtect Data Domain ; dell.com (75:1 : tests internes Dell et télémétrie terrain, déc. 2025). Les résultats réels peuvent varier.</div></div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-slide-number="6"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Le positionnement</p>
+ <h2 class="reveal d1">Positionnement des gammes <b>Data Domain</b></h2>
+ <div class="mapwrap">
+  <svg id="map" class="reveal d1" viewBox="0 0 1080 700" role="img" aria-label="Carte de positionnement : capacité utile et débit"></svg>
+  <div class="seglist reveal d2" id="seglist"></div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Barres = plage de capacité utile (échelle logarithmique) ; hauteur = débit max DD Boost. Source : fiche technique PowerProtect Data Domain ; DDVE : présentation client PowerProtect Data Domain. Cliquez sur un modèle pour le mettre en évidence.</div></div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-slide-number="7"><div class="topbar"></div><div class="frame" style="padding-top:70px">
+ <p class="eyebrow reveal">La comparaison</p>
+ <h2 class="reveal d1" style="margin-bottom:34px">Comparaison <b>des modèles</b></h2>
+ <div class="cmp-top reveal d1">
+  <div class="grp" id="metricBtns"><label>Indicateur</label></div>
+  <div class="grp" id="segBtns"><label>Segment</label></div>
+ </div>
+ <div id="bars" class="reveal d2"></div>
+ <table class="cmp reveal d3" id="cmpTable"></table>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Source : fiche technique PowerProtect Data Domain. Capacité logique basée sur une réduction typique de 50:1 (AF Ready Node, DD3410) et de 75:1 (DD6410, DD9410, DD9910, DD9910F). Capacité et débit réels selon la charge applicative.</div></div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-slide-number="8"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Focus All-Flash</p>
+ <h2 class="reveal d1">All-Flash : <b>la restauration avant tout</b></h2>
+ <div class="grid two">
+  <div class="card reveal d1"><h3>DD9910F vs DD9910</h3>
+   <div class="vs">
+    <div class="vsrow g"><span>DD9910</span><div class="t"><div class="f" data-w="25"></div></div><span>1x</span></div>
+    <div class="vsrow"><span>DD9910F</span><div class="t"><div class="f" data-w="100"></div></div><span>4x</span></div>
+   </div>
+   <div class="tiles">
+    <div class="tile"><div class="big">4x</div><p>restaurations plus rapides, jusqu'à</p></div>
+    <div class="tile"><div class="big">2,8x</div><p>analyses Cyber Detect plus rapides, jusqu'à</p></div>
+    <div class="tile"><div class="big">40 %</div><p>d'espace rack en moins</p></div>
+    <div class="tile"><div class="big">1,1 PB</div><p>utiles max en All-Flash</p></div>
+   </div></div>
+  <div class="card reveal d2"><h3>All-Flash Ready Node vs DD6410</h3>
+   <div class="vs">
+    <div class="vsrow g"><span>DD6410</span><div class="t"><div class="f" data-w="62"></div></div><span>1x</span></div>
+    <div class="vsrow"><span>AF Ready Node</span><div class="t"><div class="f" data-w="100"></div></div><span>+61 %</span></div>
+   </div>
+   <div class="tiles">
+    <div class="tile"><div class="big">61 %</div><p>de restaurations plus rapides, et plus</p></div>
+    <div class="tile"><div class="big">16 %</div><p>d'énergie en moins</p></div>
+    <div class="tile"><div class="big">5x</div><p>moins de place au sol</p></div>
+    <div class="tile"><div class="big">220 TB</div><p>utiles en SSD NVMe</p></div>
+   </div></div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">DD9910F vs DD9910 : Dell PowerProtect Cyber Recovery Solution Brief (tests internes Dell). AF Ready Node vs DD6410 : présentation client PowerProtect Data Domain (tests internes Dell). Les résultats réels peuvent varier.</div></div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-slide-number="9"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Focus mid-market</p>
+ <h2 class="reveal d1">DD6410, <b>le cœur du mid-market</b></h2>
+ <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:24px">
+  <div class="card reveal d1" style="border-top:6px solid var(--blue)"><div class="big"><span class="count" data-to="2">2</span>x</div><p>de restaurations plus rapides, jusqu'à</p></div>
+  <div class="card reveal d2" style="border-top:6px solid var(--blue)"><div class="big"><span class="count" data-to="3.2" data-dec="1">3,2</span>x</div><p>de réplication plus rapide, jusqu'à</p></div>
+  <div class="card reveal d3" style="border-top:6px solid var(--blue)"><div class="big"><span class="count" data-to="30">30</span><small> %</small></div><p>d'énergie en moins, et plus</p></div>
+  <div class="card reveal d4" style="border-top:6px solid var(--blue)"><div class="big"><span class="count" data-to="2.6" data-dec="1">2,6</span>x</div><p>moins de place au sol</p></div>
+ </div>
+ <div class="card reveal d5" style="margin-top:40px;background:#fff">
+  <h3>Évolutif selon vos besoins</h3>
+  <div class="scale"><div class="ln"></div>
+   <div class="pt" style="left:4%"><i></i><b>12 TB</b><span>point d'entrée</span></div>
+   <div class="pt" style="left:50%"><i></i><b>256 TB</b><span>utiles max</span></div>
+   <div class="pt" style="left:95%"><i style="border-color:var(--navy)"></i><b>768 TB</b><span>avec Cloud Tier</span></div>
+  </div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Source : présentation client PowerProtect Data Domain (tests internes Dell ; restauration et réplication vs DD6400 ; énergie et place vs DD6900). Capacités : fiche technique. Les résultats réels peuvent varier.</div></div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-slide-number="10"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">La plateforme</p>
+ <h2 class="reveal d1">PowerProtect One : <b>une plateforme, une expérience</b></h2>
+ <div class="grid ppo">
+  <div class="reveal d1"><div class="stack">
+   <div class="a"><b>Un plan de contrôle unique</b>Data Manager et Data Domain réunis : gestion, orchestration et stockage de protection sécurisé dans une seule expérience.</div>
+   <div class="b"><b>Une architecture ouverte</b>Compatible avec les outils de sauvegarde Dell et tiers : vos équipes gardent leurs applications et leurs workflows.</div>
+   <div class="c"><b>Un stockage immuable</b>La fondation sécurisée et immuable de Data Domain, pour protéger les données à très grande échelle.</div>
+  </div></div>
+  <div class="reveal d2">
+   <div class="inno pil">
+    <div><b>Unbreakable foundation</b><span>Protection sécurisée, restauration rapide, efficacité inégalée</span></div>
+    <div><b>Frictionless operations</b><span>Contrôle centralisé, automatisation intelligente, sans verrouillage</span></div>
+    <div><b>Trusted resilience</b><span>Des décennies d'innovation, fiabilité enterprise, services experts</span></div>
+   </div>
+   <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px">
+    <div class="tile"><div class="big" style="font-size:46px"><span class="count" data-to="50">50</span> %</div><p>de charge d'administration en moins</p></div>
+    <div class="tile"><div class="big" style="font-size:46px"><span class="count" data-to="75">75</span> %</div><p>de déploiement plus rapide</p></div>
+    <div class="tile"><div class="big" style="font-size:46px">N°1</div><p>en réduction de données</p></div>
+    <div class="tile"><div class="big" style="font-size:46px"><span class="count" data-to="650">650</span>+ EB</div><p>de données protégées</p></div>
+   </div>
+   <div class="ai"><div><b>Le choix sans compromis</b> : la flexibilité d'un écosystème ouvert et une gestion intégrée qui simplifie les opérations, sans enfermement propriétaire.</div></div>
+  </div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Sources : dell.com/powerprotect-one et blog Dell « Cyber Resilience, Simplified » (19 mai 2026). 50 % : analyse interne Dell, oct. 2025. 75 % : analyse interne Dell, avr. 2026. N°1 : analyse Dell du marché PBBA, déc. 2025. 650+ EB : analyse interne Dell, avr. 2026.</div></div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-slide-number="11"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Cyber Recovery</p>
+ <h2 class="reveal d1">PowerProtect Cyber Recovery : <b>les 3 I</b></h2>
+ <div class="grid cr">
+  <div class="reveal d1">
+   <div class="ag" aria-label="Production, air gap et coffre Cyber Recovery">
+    <div class="n prod">Production</div>
+    <div class="lane"></div>
+    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+    <div class="gate">Air gap</div>
+    <div class="n vault">Coffre<br>Cyber Recovery</div>
+    <div class="agcap">Synchronisation automatique des copies vers le coffre isolé</div>
+   </div>
+   <div class="marks">
+    <div><b>Déploiement flexible</b> : on-premises ou via les marketplaces AWS, Azure et Google Cloud</div>
+    <div><b>Cyber Recovery Essentials</b> : un coffre standardisé, rapide à déployer</div>
+    <div><b>99,99 %</b> de précision dans la détection de la corruption</div>
+    <div><b>Analyse du contenu complet</b> : pas seulement des métadonnées</div>
+   </div></div>
+  <div class="three">
+   <div class="card reveal d2"><div class="L">I</div><div><h3>Immutabilité</h3><p>Data Domain : <strong>Retention Lock Compliance</strong>, Zero Trust. Des copies qui ne peuvent être ni modifiées ni supprimées.</p></div></div>
+   <div class="card reveal d3"><div class="L">I</div><div><h3>Isolation</h3><p>Coffre-fort avec <strong>air gap opérationnel</strong> : les copies sont synchronisées automatiquement vers le coffre, à l'abri même d'une menace interne.</p></div></div>
+   <div class="card reveal d4"><div class="L">I</div><div><h3>Intelligence</h3><p>Cyber Detect analyse le <strong>contenu complet</strong> des sauvegardes : <strong>99,99 %</strong> de précision, rapports forensiques, règles YARA personnalisées.</p></div></div>
+  </div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Source : Dell PowerProtect Cyber Recovery Solution Brief. 99,99 % : rapport ESG commandé par Index Engines, « Index Engines' CyberSense Validated 99.99% Effective in Detecting Ransomware Corruption », juin 2024.</div></div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-slide-number="12"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Multicloud</p>
+ <h2 class="reveal d1">Multicloud <b>et écosystème</b></h2>
+ <div class="mc2">
+  <div class="reveal d1"><b>Cloud Tier</b><span>Tiering natif vers AWS, Azure, Google Cloud et Wasabi. Seules les données uniques sont envoyées.</span></div>
+  <div class="reveal d2"><b>Data Domain Virtual Edition</b><span>Jusqu'à 384 TB utiles, avec réplication vers les appliances</span></div>
+  <div class="reveal d3"><b>Cloud Disaster Recovery</b><span>Bascule en 3 clics, retour en 2 clics</span></div>
+  <div class="reveal d4"><b>Cyber Recovery dans le cloud</b><span>Disponible via les marketplaces AWS, Microsoft Azure et Google Cloud</span></div>
+  <div class="reveal d5 wide"><b>Large écosystème DD Boost</b><span>Intégré aux principaux logiciels de sauvegarde du marché</span></div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Sources : présentation client PowerProtect Data Domain ; Dell PowerProtect Cyber Recovery Solution Brief. Cloud DR : tests internes Dell.</div></div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-slide-number="13"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Aide au choix</p>
+ <h2 class="reveal d1">Quel modèle <b>pour quel client ?</b></h2>
+ <div class="grid sel">
+  <div class="reveal d1">
+   <div class="q"><div class="ql">Capacité utile cible</div><div class="capv" id="capv">150 TB</div><input type="range" id="cap" min="0" max="1000" value="540" aria-label="Capacité utile cible"><div class="ticks"><span>5 TB</span><span>50 TB</span><span>500 TB</span><span>5 PB</span></div></div>
+   <div class="q"><div class="ql">Priorité</div><div class="opts" id="prio"><button class="btn on" data-v="cost">Coût / efficacité</button><button class="btn" data-v="restore">Restauration rapide</button><button class="btn" data-v="vault">Coffre cyber</button></div></div>
+   <div class="q"><div class="ql">Site</div><div class="opts" id="site"><button class="btn" data-v="edge">Edge / site distant</button><button class="btn on" data-v="dc">Datacenter</button><button class="btn" data-v="cloud">Cloud public</button></div></div>
+   <div class="q"><label class="chk"><input type="checkbox" id="integ"> Le client veut une plateforme intégrée et simple (logiciel + stockage)</label></div>
+  </div>
+  <div class="reco reveal d2" id="reco"></div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">Orientation indicative basée sur la fiche technique PowerProtect Data Domain. Le dimensionnement final dépend de la volumétrie, du taux de réduction, des RPO/RTO et de la rétention.</div></div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-slide-number="14"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">L'avantage Dell</p>
+ <h2 class="reveal d1">L'avantage Dell : <b>garanties, services, preuves</b></h2>
+ <div class="grid adv">
+  <div class="card reveal d1"><div class="big">N°1</div><p>des appliances de sauvegarde <strong>(IDC PBBA Tracker, 4Q24)</strong></p></div>
+  <div class="card reveal d2"><div class="big"><span class="count" data-to="15000" data-sep="1">15 000</span>+</div><p>clients font confiance à Data Domain</p></div>
+  <div class="card reveal d3"><div class="big">10 M$</div><p><strong>Cyber Recovery Guarantee</strong> : jusqu'à 10 M$ pour aider à la récupération (conditions applicables)</p></div>
+  <div class="card reveal d4"><div class="big">N°1</div><p>en satisfaction client (analyse Dell, NPS, août 2025)</p></div>
+ </div>
+ <div class="svc">
+  <div class="reveal d3"><b>ProDeploy / ProDeploy Plus</b>Déploiement au niveau solution, prêt pour la production</div>
+  <div class="reveal d4"><b>Incident Response &amp; Recovery</b>Experts certifiés pour restaurer rapidement après une attaque</div>
+  <div class="reveal d5"><b>Advisory &amp; Design</b>Méthodologies éprouvées et conseil pour votre stratégie</div>
+  <div class="reveal d6"><b>Garantie de déduplication</b>Programme de garanties cyber-résilience (conditions applicables)</div>
+ </div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">N°1 PBBA : revenus, IDC 4Q24 Purpose-Built Backup Appliance Tracker. 15 000+ : analyse interne Dell, déc. 2024. Satisfaction : NPS double aveugle recueilli par un tiers mandaté par Dell, août 2025. Garanties : conditions générales, achat minimum et éligibilité applicables.</div></div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-slide-number="15"><div class="topbar"></div><div class="frame">
+ <p class="eyebrow reveal">Et maintenant ?</p>
+ <h2 class="reveal d1">Prochaines <b>étapes</b></h2>
+ <div class="steps">
+  <div class="step reveal d1"><i>1</i><b>Atelier de qualification</b><span>Volumétrie, RPO/RTO, applications de sauvegarde en place</span></div>
+  <div class="step reveal d2"><i>2</i><b>Dimensionnement</b><span>Choix du modèle et de l'architecture</span></div>
+  <div class="step reveal d3"><i>3</i><b>Maturité cyber</b><span>Évaluation et conception du coffre Cyber Recovery</span></div>
+  <div class="step reveal d4"><i>4</i><b>Proposition</b><span>Proposition chiffrée et plan de déploiement</span></div>
+ </div>
+ <div class="closing reveal d5"><div class="t">Dell <b>PowerProtect</b> : la cyber-résilience, simplifiée.</div></div>
+</div>
+<div class="foot"><div class="brand">DELL <span>PowerProtect</span></div><div class="src">© Dell Inc. ou ses filiales. Tous droits réservés. Dell, PowerProtect, Data Domain et les autres marques sont des marques de Dell Inc. ou de ses filiales.</div></div>
+</section>
+
+</div></div>
+
+<div class="progress" id="progress"></div>
+<div class="help">← → pour naviguer · F plein écran · Ctrl+P pour exporter en PDF</div>
+<div class="nav"><button id="prev" aria-label="Précédente">‹</button><span class="counter" id="counter">1 / 15</span><button id="next" aria-label="Suivante">›</button></div>
+
+<script>
+(function(){
+var stage=document.getElementById('stage'),deck=document.getElementById('deck');
+var slides=[].slice.call(document.querySelectorAll('.slide')),N=slides.length,cur=0;
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fit(){var w=window.innerWidth,h=window.innerHeight,s=Math.min(w/1920,h/1080);
+ stage.style.transform='translate('+((w-1920*s)/2)+'px,'+((h-1080*s)/2)+'px) scale('+s+')';}
+function fmt(v,dec,sep){var t=dec?v.toFixed(dec).replace('.',','):String(Math.round(v));if(sep)t=t.replace(/\B(?=(\d{3})+(?!\d))/g,' ');return t;}
+function countUp(sl){[].forEach.call(sl.querySelectorAll('.count'),function(el){
+ var to=parseFloat(el.dataset.to),dec=+(el.dataset.dec||0),sep=el.dataset.sep;
+ if(reduce){el.textContent=fmt(to,dec,sep);return;}
+ var t0=null;function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/1100,1),e=1-Math.pow(1-p,3);el.textContent=fmt(to*e,dec,sep);if(p<1)requestAnimationFrame(step);}
+ requestAnimationFrame(step);});}
+function bars(sl,on){[].forEach.call(sl.querySelectorAll('.vsrow .f'),function(f){f.style.width=on?f.dataset.w+'%':'0';});}
+function go(i){i=Math.max(0,Math.min(N-1,i));
+ slides.forEach(function(s,k){s.classList.toggle('active',k===i);if(k!==i)bars(s,false);});
+ cur=i;deck.style.transform='translateY('+(-1080*i)+'px)';
+ document.getElementById('counter').textContent=(i+1)+' / '+N;
+ document.getElementById('progress').style.width=((i+1)/N*100)+'%';
+ if(history.replaceState)history.replaceState(null,'','#'+(i+1));
+ countUp(slides[i]);setTimeout(function(){bars(slides[i],true);},50);}
+document.getElementById('prev').onclick=function(){go(cur-1)};
+document.getElementById('next').onclick=function(){go(cur+1)};
+document.addEventListener('keydown',function(e){
+ var tg=e.target.tagName;if(tg==='INPUT'&&(e.key.indexOf('Arrow')===0))return;
+ if(['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();go(cur+1);}
+ else if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key)>-1){e.preventDefault();go(cur-1);}
+ else if(e.key==='Home')go(0);else if(e.key==='End')go(N-1);
+ else if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen();}});
+var tx=null;document.addEventListener('touchstart',function(e){tx=e.touches[0].clientX},{passive:true});
+document.addEventListener('touchend',function(e){if(tx===null)return;var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)go(cur+(d<0?1:-1));tx=null;});
+var wl=0;document.addEventListener('wheel',function(e){if(Math.abs(e.deltaY)<30)return;var n=Date.now();if(n-wl<700)return;wl=n;go(cur+(e.deltaY>0?1:-1));},{passive:true});
+window.addEventListener('resize',fit);
+window.addEventListener('beforeprint',function(){slides.forEach(function(s){s.classList.add('active');bars(s,true);});});
+window.addEventListener('afterprint',function(){go(cur);});
+
+/* slide 3 chips */
+[].forEach.call(document.querySelectorAll('.layer'),function(L){var d=L.querySelector('.desc'),def=d.textContent;
+ [].forEach.call(L.querySelectorAll('.chip'),function(c){c.addEventListener('mouseenter',function(){d.innerHTML='<strong>'+c.textContent+'</strong> — '+c.dataset.d;});c.addEventListener('mouseleave',function(){d.textContent=def;});});});
+
+/* data */
+var M=[
+ {id:'dd3410',n:'DD3410',seg:'edge',flash:0,thr:20.7,umin:8,umax:40,log:2,ct:null,red:'50:1',media:'HDD',u:'8–40 TB',ctT:'N/A',segT:'ROBO / Edge / PME',pos:'8–40 TB en 2U, simple, faible consommation'},
+ {id:'dd6410',n:'DD6410',seg:'mid',flash:0,thr:67,umin:12,umax:256,log:19.2,ct:768,red:'75:1',media:'HDD',u:'12–256 TB',ctT:'768 TB',segT:'Mid-market',pos:'12–256 TB, le meilleur rapport performance/coût'},
+ {id:'afrn',n:'AF Ready Node',full:'All-Flash Ready Node',seg:'mid',flash:1,thr:56.4,umin:220,umax:220,log:11,ct:null,red:'50:1',media:'SSD NVMe',u:'220 TB',ctT:'N/A',segT:'Mid-market All-Flash',pos:'220 TB NVMe, restaurations rapides, 5x moins de place'},
+ {id:'dd9410',n:'DD9410',seg:'large',flash:0,thr:83.1,umin:192,umax:768,log:57.6,ct:2300,red:'75:1',media:'HDD (DS600)',u:'192–768 TB',ctT:'2,3 PB',segT:'Large Enterprise',pos:'192–768 TB, haute disponibilité, Cloud Tier'},
+ {id:'dd9910',n:'DD9910',seg:'large',flash:0,thr:130,umin:576,umax:2100,log:158.4,ct:5000,red:'75:1',media:'HDD (DS600)',u:'576 TB – 2,1 PB',ctT:'5 PB',segT:'Large Enterprise, capacité max',pos:'576 TB – 2,1 PB, 130 TB/h, consolidation'},
+ {id:'dd9910f',n:'DD9910F',seg:'large',flash:1,thr:130,umin:272,umax:1100,log:81.6,ct:null,red:'75:1',media:'SSD (15,36 TB)',u:'272 TB – 1,1 PB',ctT:'N/A',segT:'Large Enterprise All-Flash / Vault',pos:'272 TB – 1,1 PB, restaurations jusqu\u2019à 4x plus rapides'}
+];
+function nf(v){return String(v).replace('.',',');}
+
+/* slide 6 map */
+var svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
+var X0=90,X1=1050,Y0=620,Y1=30,lmin=Math.log10(5),lmax=Math.log10(3000);
+function px(tb){return X0+(Math.log10(tb)-lmin)/(lmax-lmin)*(X1-X0);}function py(t){return Y0-(t/140)*(Y0-Y1);}
+function el(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;}
+[0,20,40,60,80,100,120,140].forEach(function(t){el('line',{x1:X0,x2:X1,y1:py(t),y2:py(t),stroke:'#E2E8EF'});el('text',{x:X0-14,y:py(t)+6,'text-anchor':'end','font-size':17,fill:'#8A96A3'},t);});
+[[5,'5 TB'],[10,'10 TB'],[50,'50 TB'],[100,'100 TB'],[500,'500 TB'],[1000,'1 PB'],[2000,'2 PB']].forEach(function(a){el('line',{x1:px(a[0]),x2:px(a[0]),y1:Y1,y2:Y0,stroke:'#F0F3F7'});el('text',{x:px(a[0]),y:Y0+30,'text-anchor':'middle','font-size':17,fill:'#8A96A3'},a[1]);});
+el('text',{x:(X0+X1)/2,y:Y0+66,'text-anchor':'middle','font-size':19,fill:'#56636F','font-weight':600},'Capacité utile (échelle log)');
+el('text',{x:24,y:(Y0+Y1)/2,'text-anchor':'middle','font-size':19,fill:'#56636F','font-weight':600,transform:'rotate(-90 24 '+((Y0+Y1)/2)+')'},'Débit max DD Boost (TB/h)');
+var off={dd9910:12,dd9910f:-12};
+M.forEach(function(m){var g=document.createElementNS(NS,'g');g.setAttribute('class','cap');g.dataset.id=m.id;svg.appendChild(g);
+ var y=py(m.thr)+(off[m.id]||0),x1=px(m.umin),x2=Math.max(px(m.umax),x1+1),col=m.flash?'#0672CB':'#0B2E5B';
+ var r=document.createElementNS(NS,'line');[['x1',x1],['x2',x2],['y1',y],['y2',y],['stroke',col],['stroke-width',18],['stroke-linecap','round']].forEach(function(a){r.setAttribute(a[0],a[1])});if(m.flash)r.setAttribute('stroke-opacity','.85');g.appendChild(r);
+ var lab=document.createElementNS(NS,'text'),above=(m.id!=='dd9910'&&m.id!=='afrn');
+ lab.setAttribute('x',(x1+x2)/2);lab.setAttribute('y',above?y-22:y+38);lab.setAttribute('text-anchor','middle');lab.setAttribute('font-size',21);lab.setAttribute('font-weight',700);lab.setAttribute('fill',col);
+ lab.textContent=(m.full||m.n)+' · '+nf(m.thr)+' TB/h';g.appendChild(lab);
+ g.addEventListener('click',function(){pick(m.id)});});
+el('rect',{x:X0+14,y:Y1+6,width:16,height:16,rx:8,fill:'#0B2E5B'});el('text',{x:X0+38,y:Y1+20,'font-size':17,fill:'#56636F'},'Disques HDD');
+el('rect',{x:X0+170,y:Y1+6,width:16,height:16,rx:8,fill:'#0672CB'});el('text',{x:X0+194,y:Y1+20,'font-size':17,fill:'#56636F'},'All-Flash');
+var sl=document.getElementById('seglist');
+M.forEach(function(m){var d=document.createElement('div');d.className='seg';d.dataset.id=m.id;d.innerHTML='<b>'+(m.full||m.n)+'<small>'+m.segT+'</small></b><span>'+m.pos+'</span>';d.onclick=function(){pick(m.id)};sl.appendChild(d);});
+var dv=document.createElement('div');dv.className='seg';dv.style.cursor='default';dv.innerHTML='<b>DDVE<small>Cloud / Software-defined</small></b><span>Jusqu\u2019à 384 TB utiles dans le cloud</span>';sl.appendChild(dv);
+var picked=null;function pick(id){picked=(picked===id)?null:id;svg.classList.toggle('dim',!!picked);
+ [].forEach.call(svg.querySelectorAll('.cap'),function(g){g.classList.toggle('sel',g.dataset.id===picked)});
+ [].forEach.call(sl.querySelectorAll('.seg'),function(s){s.classList.toggle('sel',s.dataset.id===picked)});}
+
+/* slide 7 compare */
+var metrics=[
+ {k:'thr',l:'Débit',max:140,val:function(m){return [0,m.thr]},txt:function(m){return nf(m.thr)+' TB/h'}},
+ {k:'use',l:'Capacité utile',max:2200,val:function(m){return [m.umin===m.umax?0:m.umin,m.umax]},txt:function(m){return m.u}},
+ {k:'log',l:'Capacité logique',max:165,val:function(m){return [0,m.log]},txt:function(m){return nf(m.log)+' PB'}},
+ {k:'ct',l:'Avec Cloud Tier',max:5200,val:function(m){return m.ct?[0,m.ct]:null},txt:function(m){return m.ct?m.ctT:'N/A'}}];
+var segs=[['all','Tous'],['edge','Edge / PME'],['mid','Mid-market'],['large','Large Enterprise'],['flash','All-Flash']];
+var curM='thr',curS='all';
+var mb=document.getElementById('metricBtns'),sb=document.getElementById('segBtns'),bw=document.getElementById('bars');
+metrics.forEach(function(m){var b=document.createElement('button');b.className='btn'+(m.k===curM?' on':'');b.textContent=m.l;b.onclick=function(){curM=m.k;[].forEach.call(mb.querySelectorAll('.btn'),function(x){x.classList.remove('on')});b.classList.add('on');drawBars();};mb.appendChild(b);});
+segs.forEach(function(s){var b=document.createElement('button');b.className='btn'+(s[0]===curS?' on':'');b.textContent=s[1];b.onclick=function(){curS=s[0];[].forEach.call(sb.querySelectorAll('.btn'),function(x){x.classList.remove('on')});b.classList.add('on');drawBars();drawTable();};sb.appendChild(b);});
+function inSeg(m){return curS==='all'||(curS==='flash'?m.flash:m.seg===curS);}
+M.forEach(function(m){var r=document.createElement('div');r.className='bar'+(m.flash?' flash':'');r.dataset.id=m.id;r.innerHTML='<div class="n">'+m.n+'</div><div class="track"><div class="fill"></div></div><div class="v"></div>';bw.appendChild(r);});
+function drawBars(){var mt=metrics.filter(function(x){return x.k===curM})[0];
+ [].forEach.call(bw.children,function(r,i){var m=M[i],v=mt.val(m),f=r.querySelector('.fill');
+  r.classList.toggle('na',!v);r.classList.toggle('off',!inSeg(m));
+  if(v){var a=v[0]/mt.max*100,b=Math.max(v[1]/mt.max*100,1.2);f.style.left=a+'%';f.style.width=Math.max(b-a,1.2)+'%';}else{f.style.width='0';}
+  r.querySelector('.v').textContent=mt.txt(m);});}
+var rows=[['Débit max (DD Boost)',function(m){return nf(m.thr)+' TB/h'}],['Capacité utile',function(m){return m.u}],['Capacité logique',function(m){return nf(m.log)+' PB'}],['Utile avec Cloud Tier',function(m){return m.ctT}],['Réduction typique',function(m){return m.red}],['Média',function(m){return m.media}],['Format contrôleur',function(){return '2U'}]];
+function drawTable(){var t=document.getElementById('cmpTable'),h='<tr><th></th>';
+ M.forEach(function(m){h+='<th class="'+(inSeg(m)?'':'off')+'">'+m.n+'</th>';});h+='</tr>';
+ rows.forEach(function(r){h+='<tr><td>'+r[0]+'</td>';M.forEach(function(m){h+='<td class="'+(inSeg(m)?(curS==='all'?'':'on'):'off')+'">'+r[1](m)+'</td>';});h+='</tr>';});t.innerHTML=h;}
+drawBars();drawTable();
+
+/* slide 13 selector */
+var cap=document.getElementById('cap'),capv=document.getElementById('capv'),reco=document.getElementById('reco'),integ=document.getElementById('integ');
+var st={prio:'cost',site:'dc'};
+function tb(){return Math.round(Math.pow(10,Math.log10(5)+cap.value/1000*(Math.log10(5000)-Math.log10(5))));}
+function ft(v){return v>=1000?nf((v/1000).toFixed(v>=10000?0:1).replace(/\.0$/,''))+' PB':v+' TB';}
+['prio','site'].forEach(function(id){var g=document.getElementById(id);[].forEach.call(g.querySelectorAll('.btn'),function(b){b.onclick=function(){[].forEach.call(g.querySelectorAll('.btn'),function(x){x.classList.remove('on')});b.classList.add('on');st[id]=b.dataset.v;rec();};});});
+cap.oninput=rec;integ.onchange=rec;
+function byId(id){return M.filter(function(m){return m.id===id})[0];}
+function rec(){var c=tb(),p=st.prio,s=st.site,r;capv.textContent=ft(c);
+ if(s==='cloud'){r={m:'Data Domain Virtual Edition',w:'Software-defined, déployé dans le cloud public avec l\u2019ADN Data Domain : déduplication, réplication et immutabilité.',sp:[['Capacité','≤ 384 TB'],['Déploiement','Cloud'],['Réplication','vers appliances']],alt:'Au-delà de 384 TB ou pour un coffre : <b>Cyber Recovery</b> via les marketplaces AWS, Azure et Google Cloud.'};
+  if(c>384)r.w='Au-delà de 384 TB, prévoir plusieurs instances DDVE ou un dimensionnement dédié. '+r.w;}
+ else if(integ.checked){r={m:'PowerProtect One',w:'Data Manager et Data Domain réunis sur un plan de contrôle unique, avec une architecture ouverte compatible avec les outils de sauvegarde Dell et tiers.',sp:[['Administration','-50 %'],['Déploiement','75 % plus rapide'],['Gestion','Console unique']],alt:'Dimensionnement à valider selon la capacité cible. Alternative : <b>'+(c<=256?'DD6410':(c<=768?'DD9410':'DD9910'))+'</b> avec votre logiciel de sauvegarde actuel (écosystème DD Boost).'};if(c>2100)r.w='Pour plus de 2,1 PB, un dimensionnement dédié est nécessaire. '+r.w;}
+ else{var id,why,alt;
+  if(s==='edge'&&c<=40){id='dd3410';why='Compact (2U), simple à déployer et à faible consommation : idéal pour les sites distants et les PME.';alt='Réplication vers un <b>DD6410</b> ou un <b>DD9410</b> central avec DD Replicator.';}
+  else if(p==='vault'){if(c<=256){id='dd6410';why='Point de départ efficace pour un coffre Cyber Recovery, notamment avec Cyber Recovery Essentials, une offre de coffre standardisée et rapide à déployer.';alt='Pour des restaurations et des analytics plus rapides dans le coffre : <b>DD9910F</b>.';}
+   else if(c<=1100){id='dd9910f';why='Le choix du coffre-fort cyber : analytics Cyber Detect jusqu\u2019à 2,8x plus rapides et restaurations jusqu\u2019à 4x plus rapides que le DD9910.';alt='Au-delà de 1,1 PB : <b>DD9910</b> (jusqu\u2019à 2,1 PB).';}
+   else{id='dd9910';why='Capacité maximale jusqu\u2019à 2,1 PB pour les coffres de très grande taille.';alt='Associer un <b>DD9910F</b> aux données les plus critiques pour accélérer la restauration.';}}
+  else if(p==='restore'){if(c<=220){id='afrn';why='Le format All-Flash NVMe en mid-market : restaurations plus de 61 % plus rapides et 5x moins de place que le DD6410.';alt='Pour plus de capacité All-Flash : <b>DD9910F</b>.';}
+   else if(c<=1100){id='dd9910f';why='All-Flash Enterprise : restaurations jusqu\u2019à 4x plus rapides, et 40 % d\u2019espace rack en moins, par rapport au DD9910.';alt='Pour optimiser le coût par TB : <b>DD9910</b>.';}
+   else{id='dd9910';why='Au-delà de 1,1 PB, le DD9910 offre 130 TB/h et jusqu\u2019à 2,1 PB utiles.';alt='Associer un <b>DD9910F</b> aux workloads les plus critiques.';}}
+  else{if(c<=40){id='dd3410';why='Le point d\u2019entrée : 8–40 TB en 2U, faible consommation.';alt='Prévoir la croissance avec un <b>DD6410</b> (jusqu\u2019à 256 TB).';}
+   else if(c<=256){id='dd6410';why='Le meilleur rapport performance/coût du mid-market : jusqu\u2019à 67 TB/h et 75:1 de réduction de données typique.';alt='Restaurations critiques : <b>All-Flash Ready Node</b>.';}
+   else if(c<=768){id='dd9410';why='Large Enterprise : haute disponibilité, Cloud Tier jusqu\u2019à 2,3 PB et 83,1 TB/h.';alt='Plus de croissance prévue : <b>DD9910</b>.';}
+   else if(c<=2100){id='dd9910';why='Consolidation à grande échelle : 576 TB – 2,1 PB utiles et 130 TB/h.';alt='Restaurations critiques : <b>DD9910F</b>.';}
+   else{id='dd9910';why='Au-delà de 2,1 PB, le DD9910 avec Cloud Tier permet jusqu\u2019à 5 PB utiles pour la rétention longue durée.';alt='Plusieurs appliances ou une architecture multi-site : dimensionnement à valider.';}}
+  var m=byId(id);r={m:m.full||m.n,w:why,sp:[['Débit',nf(m.thr)+' TB/h'],['Utile',m.u],['Réduction',m.red]],alt:alt};}
+ reco.innerHTML='<div class="fadeIn"><div class="k">Recommandation</div><div class="m">'+r.m+'</div><p class="w">'+r.w+'</p><div class="specs">'+r.sp.map(function(x){return '<div><span>'+x[0]+'</span>'+x[1]+'</div>'}).join('')+'</div><div class="alt">'+r.alt+'</div></div><div class="disc">Orientation indicative, à confirmer par un dimensionnement Dell.</div>';}
+rec();
+
+fit();var h=parseInt((location.hash||'').slice(1),10);go(isNaN(h)?0:h-1);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klique sur Dell AI Factory — Le plan de contrôle de l'IA</title>
+<!-- === FONTS : Archivo (titres, largeur variable) + IBM Plex Mono (repères, chiffres) === -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* === FIXED 16:9 STAGE (viewport base) === */
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#05070a}
+.viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage{position:relative;width:1920px;height:1080px;flex:none;transform-origin:center center;overflow:hidden}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .5s ease,visibility 0s linear .5s}
+.slide.active{visibility:visible;opacity:1;pointer-events:auto;transition:opacity .5s ease}
+*,*::before,*::after{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important}}
+
+
+/* === THEME : grille suisse — papier, encre, bleu signal === */
+:root{
+  --paper:#F3F1EC; --paper-2:#E9E6DF; --ink:#0E0F11; --ink-2:#2A2B2E; --mute:#5F6066;
+  --rule:#CFCCC4; --accent:#0A5BD6; --accent-soft:#DCE6F7; --warn:#B4442B;
+}
+body{background:#d9d6cf;font-family:'Archivo',sans-serif}
+
+/* === SLIDE CHROME : en-tête, colonnes, pied de page === */
+.slide{background:var(--paper);color:var(--ink);overflow:hidden}
+.slide::before{content:"";position:absolute;left:0;top:0;height:10px;width:0;background:var(--accent)}
+.slide.active::before{animation:bar 1s .1s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes bar{to{width:100%}}
+.top{position:absolute;top:56px;left:120px;right:120px;display:flex;justify-content:space-between;
+  font:500 18px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);
+  border-bottom:2px solid var(--ink);padding-bottom:18px}
+.top b{color:var(--ink);font-weight:600}
+.foot{position:absolute;left:120px;right:120px;bottom:44px;display:flex;justify-content:space-between;gap:40px;
+  font:400 16px/1.4 'IBM Plex Mono',monospace;color:var(--mute)}
+.foot .pg{color:var(--ink);font-weight:600;white-space:nowrap}
+.cols{position:absolute;top:150px;left:120px;right:120px;bottom:110px;display:grid;grid-template-columns:540px 1fr;gap:96px}
+.side{display:flex;flex-direction:column;min-height:0}
+.num{font:500 20px 'IBM Plex Mono',monospace;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+h2{font-size:62px;line-height:.98;font-weight:800;font-stretch:74%;letter-spacing:-.015em;margin:22px 0 28px}
+h2 em{font-style:normal;color:var(--accent)}
+.lead{font-size:24px;line-height:1.45;color:var(--ink-2);margin:0}
+.note{margin-top:auto;border-left:6px solid var(--accent);padding:6px 0 6px 24px;font-size:23px;line-height:1.4;font-weight:600;font-stretch:90%}
+.main{display:flex;flex-direction:column;gap:30px;min-height:0;overflow:hidden}
+
+/* === COMPOSANTS : cellules de fonctionnalités === */
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:0 34px}
+.cells.two{grid-template-columns:repeat(2,1fr)}
+.cell{border-top:2px solid var(--ink);padding:20px 0 22px}
+.cell .k{font:500 16px 'IBM Plex Mono',monospace;color:var(--accent);letter-spacing:.06em}
+.cell h4{margin:8px 0 8px;font-size:27px;line-height:1.08;font-weight:700;font-stretch:84%}
+.cell p{margin:0;font-size:19.5px;line-height:1.42;color:#45464b}
+.label{font:500 16px 'IBM Plex Mono',monospace;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+
+/* === ANIMATION : révélation échelonnée à l'activation de chaque slide === */
+.r{opacity:0;transform:translateY(22px)}
+.slide.active .r{animation:up .65s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--d,0) * 85ms + 160ms)}
+@keyframes up{to{opacity:1;transform:none}}
+
+/* === SLIDE 1 : TITRE === */
+.s-title .grid{position:absolute;top:240px;left:120px;right:120px;display:grid;grid-template-columns:1.25fr 1fr;gap:96px}
+.kick{font:500 22px 'IBM Plex Mono',monospace;color:var(--accent);letter-spacing:.06em;text-transform:uppercase}
+h1{font-size:118px;line-height:.94;font-weight:800;font-stretch:72%;letter-spacing:-.02em;margin:28px 0 40px}
+h1 em{font-style:normal;color:var(--accent)}
+.s-title .lead{font-size:30px;max-width:900px}
+.engines{border-top:2px solid var(--ink)}
+.eng{display:grid;grid-template-columns:100px 1fr;padding:32px 0;border-bottom:1px solid var(--rule)}
+.eng b{font:500 22px 'IBM Plex Mono',monospace;color:var(--accent)}
+.eng h3{margin:0 0 8px;font-size:40px;font-weight:700;font-stretch:85%}
+.eng p{margin:0;font-size:23px;line-height:1.4;color:var(--mute)}
+
+/* === SLIDE 2 : STATISTIQUES === */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:34px}
+.stat{border-top:2px solid var(--ink);padding-top:18px}
+.stat .v{font-size:128px;line-height:1;font-weight:800;font-stretch:70%;color:var(--accent);letter-spacing:-.02em}
+.stat p{margin:10px 0 0;font-size:21px;line-height:1.38;color:var(--ink-2)}
+.symp{display:grid;grid-template-columns:repeat(2,1fr);gap:0 34px}
+.symp .cell h4{font-size:25px}
+
+/* === SLIDE 3 : PILE DE LA PLATEFORME === */
+.stack{display:flex;flex-direction:column;gap:8px}
+.layer{display:grid;grid-template-columns:190px 1fr 1.05fr;align-items:center;gap:24px;padding:0 26px;height:82px;
+  background:var(--paper-2);border-left:6px solid var(--rule);color:var(--ink)}
+.layer .eng-t{font:600 15px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.layer h4{margin:0;font-size:26px;font-weight:700;font-stretch:84%;line-height:1.05}
+.layer p{margin:0;font-size:18.5px;line-height:1.35;color:#4a4b50}
+.layer.ai{border-left-color:var(--accent)} .layer.ai .eng-t{color:var(--accent)}
+.layer.gov{border-left-color:var(--ink)} .layer.gov .eng-t{color:var(--ink)}
+.layer.orc{border-left-color:var(--warn)} .layer.orc .eng-t{color:var(--warn)}
+.base{margin-top:6px;border:2px dashed var(--ink);padding:16px 26px;display:flex;justify-content:space-between;gap:20px;font:500 17px/1.4 'IBM Plex Mono',monospace;color:var(--ink-2)}
+.slide.active .stack .layer{animation:lay .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc((6 - var(--i)) * 90ms + 200ms)}
+@keyframes lay{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+
+/* === SLIDE 4 : BASCULE SILOS / POOL === */
+.toggle{display:inline-flex;border:2px solid var(--ink)}
+.toggle button{font:500 17px 'IBM Plex Mono',monospace;letter-spacing:.04em;padding:10px 20px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.toggle button.on{background:var(--ink);color:var(--paper)}
+.viz{border:2px solid var(--ink);padding:24px 28px;background:var(--paper);color:var(--ink)}
+.viz-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.bars{position:relative;height:168px}
+.bars .set{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;transition:opacity .4s}
+.bars .set.hide{opacity:0;pointer-events:none}
+.brow{display:grid;grid-template-columns:230px 1fr 210px;align-items:center;gap:18px;font-size:19px}
+.brow .lbl{font-weight:600}
+.brow .track{height:34px;background:repeating-linear-gradient(135deg,var(--paper-2) 0 8px,#DDD9D0 8px 16px);position:relative}
+.brow .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .45s cubic-bezier(.2,.7,.2,1)}
+.brow .val{font:500 17px 'IBM Plex Mono',monospace;color:var(--mute)}
+.pool .brow{grid-template-columns:230px 1fr 210px}
+.pool .track{height:120px}
+.pool .fill{display:flex;align-items:center;gap:0}
+.pool .seg{height:100%;display:flex;align-items:center;padding-left:14px;font:500 16px 'IBM Plex Mono',monospace;color:#fff;border-right:2px solid var(--paper)}
+
+/* === SLIDE 5 : FLUX DE CONTRÔLE === */
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.step{position:relative;padding:18px 18px 18px 0;border-top:6px solid var(--ink)}
+.step:nth-child(odd){border-top-color:var(--accent)}
+.step .k{font:500 15px 'IBM Plex Mono',monospace;color:var(--mute)}
+.step h4{margin:6px 0 4px;font-size:24px;font-weight:700;font-stretch:84%;line-height:1.08}
+.step p{margin:0;font-size:17.5px;line-height:1.35;color:#4a4b50}
+.step:not(:last-child)::after{content:"→";position:absolute;right:8px;top:14px;font:600 22px 'IBM Plex Mono';color:var(--accent)}
+
+/* === SLIDE 6 : ROUTEUR INTERACTIF === */
+.router{border:2px solid var(--ink);padding:24px 28px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 20px}
+.tabs button{font:500 16.5px 'IBM Plex Mono',monospace;padding:10px 16px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-align:left}
+.tabs button.on{background:var(--ink);color:var(--paper)}
+.route{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;gap:0}
+.req{background:var(--paper-2);color:var(--ink);padding:18px 20px;min-height:178px}
+.req .q{font-size:22px;font-weight:700;font-stretch:88%;line-height:1.2;margin:6px 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 15px 'IBM Plex Mono',monospace;padding:6px 10px;border:1.5px solid var(--ink);color:var(--ink);background:var(--paper)}
+.arrow{font:600 34px 'IBM Plex Mono';color:var(--accent);text-align:center}
+.dests{display:flex;flex-direction:column;gap:8px}
+.dest{padding:12px 16px;border:2px solid var(--rule);color:var(--mute);background:var(--paper);transition:all .3s;font-size:19px;line-height:1.25}
+.dest b{display:block;font-size:20px;color:inherit}
+.dest.on{border-color:var(--accent);background:var(--accent);color:#fff}
+
+/* === SLIDE 8 : MATRICE DES RÔLES === */
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:0 26px}
+.role{border-top:6px solid var(--ink);padding-top:18px;display:flex;flex-direction:column}
+.role:nth-child(2){border-top-color:#3D4E6B}.role:nth-child(3){border-top-color:#2563C9}.role:nth-child(4){border-top-color:var(--accent)}
+.role .k{font:500 15px 'IBM Plex Mono',monospace;color:var(--mute);letter-spacing:.05em;text-transform:uppercase}
+.role h4{margin:8px 0 6px;font-size:30px;font-weight:800;font-stretch:80%;line-height:1}
+.role .who{font-size:18px;color:var(--mute);margin-bottom:16px;min-height:50px;line-height:1.35}
+.role .row{border-top:1px solid var(--rule);padding:14px 0}
+.role .row .label{font-size:14px}
+.role .row p{margin:6px 0 0;font-size:18.5px;line-height:1.4;color:var(--ink-2)}
+
+/* === SLIDE 9 : ATTRIBUTION DES COÛTS === */
+.big-quote{font-size:40px;line-height:1.12;font-weight:700;font-stretch:80%;margin:0;border-top:2px solid var(--ink);padding-top:22px}
+.big-quote em{font-style:normal;color:var(--accent)}
+.levels{display:flex;gap:0;border:2px solid var(--ink)}
+.levels div{flex:1;padding:16px 12px;text-align:center;font:500 17px 'IBM Plex Mono',monospace;border-right:1px solid var(--rule);color:var(--ink);background:var(--paper)}
+.levels div:last-child{border-right:0}
+.levels div span{display:block;font:800 32px 'Archivo';font-stretch:75%;color:var(--accent);margin-bottom:2px}
+
+/* === SLIDE 10 : DÉPLOIEMENT === */
+.where{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:2px solid var(--ink)}
+.where > div{padding:24px 24px 26px;border-right:2px solid var(--ink);background:var(--paper);color:var(--ink)}
+.where > div:last-child{border-right:0;background:var(--accent);color:#fff}
+.where .k{font:500 15px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.where h4{margin:10px 0 10px;font-size:30px;font-weight:800;font-stretch:80%;line-height:1.02}
+.where p{margin:0;font-size:19.5px;line-height:1.42}
+.compat{display:grid;grid-template-columns:200px 1fr;gap:12px 24px;align-items:baseline}
+.compat .label{font-size:15px}
+.compat .vals{display:flex;flex-wrap:wrap;gap:8px}
+.compat .vals span{font:500 16px 'IBM Plex Mono',monospace;border:1.5px solid var(--ink);padding:5px 10px;color:var(--ink);background:var(--paper)}
+
+/* === SLIDE 11 : PILE DELL AI FACTORY === */
+.dstack{display:flex;flex-direction:column;gap:6px}
+.dl{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:center;padding:16px 24px;background:var(--paper-2);color:var(--ink)}
+.dl h4{margin:0;font-size:25px;font-weight:700;font-stretch:84%;line-height:1.05}
+.dl p{margin:0;font-size:18.5px;line-height:1.38;color:#45464b}
+.dl.top-k{background:var(--ink);color:var(--paper)} .dl.top-k p{color:#C9CBD1}
+.dl.bp{background:var(--accent);color:#fff} .dl.bp p{color:#E3ECFB}
+
+/* === SLIDE 12 : AVANT / APRÈS + PROCHAINES ÉTAPES === */
+.ba{display:grid;grid-template-columns:260px 1fr 1fr;border-top:2px solid var(--ink)}
+.ba > div{padding:16px 0;border-bottom:1px solid var(--rule);display:flex;align-items:center}
+.ba .h{font:500 15px 'IBM Plex Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ba .h.after{color:var(--accent)}
+.ba .dim{font-size:22px;font-weight:700;font-stretch:86%}
+.ba .bef{font-size:30px;font-weight:600;font-stretch:80%;color:var(--mute);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--warn)}
+.ba .aft{font-size:34px;font-weight:800;font-stretch:76%;color:var(--accent)}
+.meter{width:100%;display:flex;align-items:center;gap:14px}
+.meter .t{flex:1;height:22px;background:var(--paper-2);position:relative;max-width:300px}
+.meter .f{position:absolute;left:0;top:0;bottom:0;width:0;background:currentColor;transition:width 1s cubic-bezier(.2,.7,.2,1) .6s}
+.slide.active .meter .f{width:var(--w)}
+.next{display:grid;grid-template-columns:repeat(3,1fr);gap:0 30px}
+.next .cell h4{font-size:25px}
+
+body.measuring .r,body.measuring .stack .layer{transform:none!important;animation:none!important}
+/* === NAVIGATION & MODE ÉDITION (hors scène) === */
+.progress{position:fixed;left:0;bottom:0;height:4px;background:var(--accent);width:0;transition:width .4s;z-index:20}
+.navbtns{position:fixed;right:16px;bottom:14px;display:flex;gap:6px;z-index:20;opacity:.35;transition:opacity .2s}
+.navbtns:hover{opacity:1}
+.navbtns button{width:38px;height:38px;border:0;background:#0E0F11;color:#F3F1EC;font:600 16px 'IBM Plex Mono',monospace;cursor:pointer}
+.edit-hot{position:fixed;top:0;left:0;width:48px;height:48px;z-index:30}
+.edit-btn{position:fixed;top:10px;left:10px;z-index:31;font:500 13px 'IBM Plex Mono',monospace;padding:8px 12px;background:#0E0F11;color:#F3F1EC;border:0;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.edit-hot:hover + .edit-btn,.edit-btn:hover,body.editing .edit-btn{opacity:1;pointer-events:auto}
+body.editing .stage [contenteditable="true"]{outline:2px dashed rgba(10,91,214,.5);outline-offset:4px}
+
+/* === IMPRESSION / PDF : une slide par page, état final des animations === */
+@media print{
+  @page{size:1920px 1080px;margin:0}
+  html,body{overflow:visible;height:auto;background:#fff}
+  .viewport{position:static;display:block}
+  .stage{transform:none!important;width:1920px;height:auto;overflow:visible}
+  .slide{position:relative;visibility:visible;opacity:1;page-break-after:always;break-after:page}
+  .r,.slide .stack .layer{opacity:1!important;transform:none!important;animation:none!important}
+  .slide::before{width:100%}
+  .meter .f{width:var(--w)!important}
+  .progress,.navbtns,.edit-btn,.edit-hot{display:none}
+}
+</style>
+</head>
+<body>
+<div class="viewport"><div class="stage" id="stage">
+
+<!-- ========================================================= -->
+<!-- SLIDE 1 — TITRE                                            -->
+<!-- ========================================================= -->
+<section class="slide s-title active" data-title="Titre">
+  <div class="top r" style="--d:0"><span>Dell Technologies · Secteur public</span><span>Décembre 2026</span></div>
+  <div class="grid">
+    <div>
+      <div class="kick r" style="--d:2">Klique sur Dell AI Factory with NVIDIA</div>
+      <h1 class="r" style="--d:3">Une seule tour de contrôle pour <em>toute l'IA</em> de votre organisation</h1>
+      <p class="lead r" style="--d:5">Modèles, GPU, budgets et agents : orchestrés, gouvernés et mesurés sur votre propre infrastructure, en on-prem, en hybride ou en air-gapped.</p>
+    </div>
+    <div class="engines">
+      <div class="eng r" style="--d:6"><b>01</b><div><h3>Orchestration</h3><p>Le calcul devient un service mutualisé</p></div></div>
+      <div class="eng r" style="--d:7"><b>02</b><div><h3>Gouvernance</h3><p>Une règle écrite une fois, appliquée partout</p></div></div>
+      <div class="eng r" style="--d:8"><b>03</b><div><h3>Moteur IA</h3><p>Chaque requête vers le bon modèle</p></div></div>
+    </div>
+  </div>
+  <div class="foot r" style="--d:9"><span>Steve Leherpeux · Inside Product Specialist · Dell Technologies France</span><span class="pg">01 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 2 — LE CONSTAT                                       -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Constat">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>01 — Le constat</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">01 — Le constat</div>
+      <h2 class="r" style="--d:1">L'IA accélère. La <em>maîtrise</em>, beaucoup moins.</h2>
+      <p class="lead r" style="--d:2">Les investissements dans l'IA augmentent plus vite que la valeur démontrée. Au passage du pilote à la production, la question n'est plus d'ajouter de la capacité, mais de piloter ce qui tourne déjà : qui consomme quoi, à quel coût, selon quelles règles.</p>
+      <div class="note r" style="--d:4">L'avantage compétitif viendra de la capacité à transformer l'investissement IA en résultats mesurables.</div>
+    </div>
+    <div class="main">
+      <div class="stats">
+        <div class="stat r" style="--d:2"><div class="v" data-count="75">0%</div><p>des CEO prévoient d'augmenter leurs dépenses technologiques</p></div>
+        <div class="stat r" style="--d:3"><div class="v" data-count="44">0%</div><p>des CEO peinent à démontrer un retour financier de l'IA</p></div>
+        <div class="stat r" style="--d:4"><div class="v" data-count="13">0%</div><p>des DSI estiment avoir obtenu une valeur significative de l'IA</p></div>
+      </div>
+      <div class="label r" style="--d:5">Ce que l'on observe sur le terrain</div>
+      <div class="symp">
+        <div class="cell r" style="--d:6"><h4>Des GPU réservés, mais peu utilisés</h4><p>Chaque équipe a son cluster ou sa réservation cloud. La capacité est immobilisée, sans être exploitée.</p></div>
+        <div class="cell r" style="--d:7"><h4>Une dépense IA dispersée</h4><p>Tokens, API, GPU et cloud sont facturés à des endroits différents, sans attribution claire aux projets.</p></div>
+        <div class="cell r" style="--d:8"><h4>Des outils IA hors cadre</h4><p>Les équipes veulent Claude Code, Codex ou ChatGPT. Sans couche commune, sécurité et usage divergent.</p></div>
+        <div class="cell r" style="--d:9"><h4>Des agents qui multiplient les appels</h4><p>Une seule tâche d'agent déclenche de nombreux appels de modèle : la demande d'inférence explose en production.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : Gartner (oct. 2026), cité dans le briefing client Dell SC26 · Communiqué Klique × NVIDIA (21 oct. 2026)</span><span class="pg">02 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 3 — LA PLATEFORME                                    -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Plateforme">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>02 — La plateforme</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">02 — La plateforme</div>
+      <h2 class="r" style="--d:1">Un plan de contrôle <em>au-dessus</em> de votre stack</h2>
+      <p class="lead r" style="--d:2">Klique (anciennement ClearML) relie les personnes, les agents et l'infrastructure dans un seul environnement gouverné. Trois moteurs partagent un même plan de contrôle : <b>Orchestration</b> pour le calcul, <b>Gouvernance</b> pour les règles et l'identité, <b>Moteur IA</b> pour les modèles.</p>
+      <div class="note r" style="--d:4">2 100+ organisations et 300 000 builders IA utilisent la plateforme dans le monde.</div>
+    </div>
+    <div class="main">
+      <div class="label r" style="--d:2">Une plateforme intégrée verticalement · multi-tenant · métrage, facturation, refacturation</div>
+      <div class="stack">
+        <div class="layer gov" style="--i:6"><span class="eng-t">Gouvernance</span><h4>Applications, agents et workflows</h4><p>Publiés dans un catalogue approuvé, réutilisables par toute l'organisation</p></div>
+        <div class="layer ai" style="--i:5"><span class="eng-t">Moteur IA</span><h4>Passerelle applicative</h4><p>Endpoints API sécurisés et applications hébergées</p></div>
+        <div class="layer orc" style="--i:4"><span class="eng-t">Orchestration</span><h4>Outillage de développement IA</h4><p>Espaces de travail, projets, pipelines en libre-service</p></div>
+        <div class="layer gov" style="--i:3"><span class="eng-t">Gouvernance</span><h4>Politique unique</h4><p>Quotas, priorités, droits et garde-fous, pour le calcul et les tokens</p></div>
+        <div class="layer ai" style="--i:2"><span class="eng-t">Moteur IA</span><h4>Passerelle LLM et routage intelligent</h4><p>Modèles open-weight, internes, endpoints privés et API tierces</p></div>
+        <div class="layer orc" style="--i:1"><span class="eng-t">Orchestration</span><h4>Ordonnancement GPU</h4><p>Allocation fractionnée dynamique : aucun GPU inactif, aucun GPU réservé</p></div>
+      </div>
+      <div class="base r" style="--d:8"><span>Kubernetes · OpenShift · VMs · bare-metal · HPC (Slurm / PBS)</span><span>NVIDIA · AMD · Intel · ARM</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : klique.ai — Technical Deep Dive · Communiqué Klique × NVIDIA (21 oct. 2026)</span><span class="pg">03 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 4 — MOTEUR 1 : ORCHESTRATION                         -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Orchestration">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>03 — Moteur d'orchestration</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">03 — Orchestration</div>
+      <h2 class="r" style="--d:1">Vos GPU deviennent un <em>service mutualisé</em></h2>
+      <p class="lead r" style="--d:2">Connectez GPU, CPU et API cloud une seule fois. Chaque équipe accède en libre-service aux ressources auxquelles elle a droit, sans manipuler Kubernetes. Les ingénieurs, les métiers et la R&amp;D puisent dans le même pool.</p>
+      <div class="note r" style="--d:4">Les builders demandent des capacités, pas de l'infrastructure.</div>
+    </div>
+    <div class="main">
+      <div class="viz r" style="--d:2">
+        <div class="viz-head"><span class="label">Utilisation du parc · illustration publiée par Klique</span>
+          <div class="toggle" data-toggle="pool"><button class="on" data-v="silo">Silos par équipe</button><button data-v="pool">Pool mutualisé</button></div></div>
+        <div class="bars">
+          <div class="set silo">
+            <div class="brow"><span class="lbl">Cluster équipe A</span><div class="track"><div class="fill" data-w="9%"></div></div><span class="val">9 % occupé</span></div>
+            <div class="brow"><span class="lbl">Cluster équipe B</span><div class="track"><div class="fill" data-w="6%"></div></div><span class="val">6 % occupé</span></div>
+            <div class="brow"><span class="lbl">Réservation cloud</span><div class="track"><div class="fill" data-w="11%"></div></div><span class="val">11 % occupé</span></div>
+          </div>
+          <div class="set pool hide">
+            <div class="brow"><span class="lbl">Une flotte mutualisée</span><div class="track"><div class="fill" data-w="100%"><span class="seg" style="width:34%;background:#0A5BD6">entraînement</span><span class="seg" style="width:33%;background:#2A4F8F">inférence · agents</span><span class="seg" style="width:33%;background:#0E0F11">le reste</span></div></div><span class="val">jusqu'à 100 % utilisé</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="cells">
+        <div class="cell r" style="--d:4"><div class="k">GPU</div><h4>GPU fractionnés</h4><p>Un GPU physique partagé entre charges isolées : MIG NVIDIA statique ou dynamique, partitionnement AMD Instinct.</p></div>
+        <div class="cell r" style="--d:5"><div class="k">POLITIQUES</div><h4>Réservation garantie et burst</h4><p>Chaque groupe dispose d'un minimum garanti, d'une limite de dépassement et d'un débordement entre pools.</p></div>
+        <div class="cell r" style="--d:6"><div class="k">CLOUD</div><h4>Débordement maîtrisé</h4><p>Autoscaling AWS et GCP sous budget défini, arrêt automatique des instances inactives.</p></div>
+        <div class="cell r" style="--d:7"><div class="k">HPC</div><h4>Slurm et PBS intégrés</h4><p>Soumission, ordonnancement et suivi des jobs HPC, en natif ou en conteneurs Singularity / Pyxis.</p></div>
+        <div class="cell r" style="--d:8"><div class="k">DEV</div><h4>Environnements distants</h4><p>SSH, JupyterLab, VS Code et bureaux virtuels sur calcul gouverné, avec espaces persistants.</p></div>
+        <div class="cell r" style="--d:9"><div class="k">INFÉRENCE</div><h4>Mémoire unifiée</h4><p>La VRAM est étendue par la RAM CPU et le disque : un GPU sert plus de modèles, sans démarrage à froid.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : documentation Klique (« What is Klique? ») · klique.ai — How Klique Fits · Technical Deep Dive</span><span class="pg">04 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 5 — MOTEUR 2 : GOUVERNANCE                           -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Gouvernance">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>04 — Moteur de gouvernance</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">04 — Gouvernance</div>
+      <h2 class="r" style="--d:1">Une règle écrite <em>une fois</em>, appliquée partout</h2>
+      <p class="lead r" style="--d:2">Quotas, priorités et droits d'accès forment un seul objet de politique. L'ordonnanceur l'applique aux jobs de calcul, la passerelle l'applique aux requêtes IA. Pour chaque humain et chaque agent, sur tous les modèles, tenants et outils.</p>
+      <div class="note r" style="--d:4">Chaque acteur est responsable. Chaque action est journalisée.</div>
+    </div>
+    <div class="main">
+      <div class="label r" style="--d:2">Le parcours de chaque requête, contrôlée dès l'entrée et non a posteriori</div>
+      <div class="flow">
+        <div class="step r" style="--d:3"><div class="k">01</div><h4>Requête</h4><p>Humain ou agent, interface ou API</p></div>
+        <div class="step r" style="--d:4"><div class="k">02</div><h4>Identité</h4><p>Votre IdP existant, SSO</p></div>
+        <div class="step r" style="--d:5"><div class="k">03</div><h4>Droits</h4><p>RBAC organisation, équipe, agent</p></div>
+        <div class="step r" style="--d:6"><div class="k">04</div><h4>Budgets</h4><p>Quotas, plafonds, limites de débit</p></div>
+        <div class="step r" style="--d:7"><div class="k">05</div><h4>Exécution</h4><p>Calcul ou modèle autorisé</p></div>
+      </div>
+      <div class="cells">
+        <div class="cell r" style="--d:5"><div class="k">IDENTITÉ</div><h4>Fédération d'identité</h4><p>SSO, RBAC et politiques de ressources vérifiés avant que la requête n'atteigne le calcul.</p></div>
+        <div class="cell r" style="--d:6"><div class="k">BUDGETS</div><h4>Portefeuilles mensuels</h4><p>Budgets par projet ou utilisateur, limites de requêtes par profil, utilisateur ou groupe.</p></div>
+        <div class="cell r" style="--d:7"><div class="k">ISOLATION</div><h4>Multi-tenant cloisonné</h4><p>Chaque tenant a son IdP, son réseau, son stockage, voire son cluster Kubernetes virtuel.</p></div>
+        <div class="cell r" style="--d:8"><div class="k">SÉCURITÉ</div><h4>Garde-fous NVIDIA NeMo</h4><p>Détection du jailbreak et de l'injection de prompt, sécurité des contenus, vérification des faits.</p></div>
+        <div class="cell r" style="--d:9"><div class="k">MODÈLES</div><h4>Accès aux endpoints</h4><p>Clés d'accès avec RBAC complet sur chaque endpoint de modèle, métrage par utilisateur et par modèle.</p></div>
+        <div class="cell r" style="--d:10"><div class="k">AUDIT</div><h4>Prêt pour l'audit</h4><p>Sécurité et conformité intégrées dès le départ, pas ajoutées après coup.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : klique.ai — Technical Deep Dive · How Klique Fits · documentation Klique</span><span class="pg">05 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 6 — MOTEUR 3 : IA (ROUTEUR INTERACTIF)               -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Moteur IA">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>05 — Moteur IA</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">05 — Moteur IA</div>
+      <h2 class="r" style="--d:1">Chaque requête vers le <em>bon modèle</em></h2>
+      <p class="lead r" style="--d:2">Une passerelle LLM unique devant tous vos modèles : internes, open source ou API tierces. Le routage suit les règles fixées par la DSI (coût, latence, sensibilité des données), avec bascule automatique entre fournisseurs.</p>
+      <div class="note r" style="--d:4">Pour l'utilisateur : pas de clé, pas de configuration, pas de nom de modèle à retenir.</div>
+    </div>
+    <div class="main">
+      <div class="router r" style="--d:2">
+        <span class="label">Cliquez sur un scénario · exemples illustratifs, les règles sont définies par votre DSI</span>
+        <div class="tabs" id="rtabs">
+          <button class="on" data-i="0">Dossier avec données personnelles</button>
+          <button data-i="1">Texte public, gros volume</button>
+          <button data-i="2">Raisonnement complexe, non sensible</button>
+        </div>
+        <div class="route">
+          <div class="req"><span class="label">Requête</span><div class="q" id="rq"></div><div class="chips" id="rc"></div></div>
+          <div class="arrow">→</div>
+          <div class="dests">
+            <div class="dest" data-d="0"><b>Modèle hébergé sur vos GPU</b>on-prem, aucune donnée ne sort</div>
+            <div class="dest" data-d="1"><b>Modèle open source mutualisé</b>GPU partagés, coût minimal</div>
+            <div class="dest" data-d="2"><b>API tierce autorisée</b>OpenAI, Anthropic… avec bascule</div>
+          </div>
+        </div>
+      </div>
+      <div class="cells">
+        <div class="cell r" style="--d:4"><div class="k">STANDARDS</div><h4>Compatible avec l'existant</h4><p>Tout fournisseur compatible OpenAI et l'API Messages d'Anthropic, en natif.</p></div>
+        <div class="cell r" style="--d:5"><div class="k">SERVING</div><h4>Déploiement en un clic</h4><p>vLLM, llama.cpp, SGLang, NVIDIA NIM et Dynamo, derrière une passerelle authentifiée.</p></div>
+        <div class="cell r" style="--d:6"><div class="k">ÉVOLUTIVITÉ</div><h4>Prêt pour les prochains modèles</h4><p>Le routage s'adapte aux nouveaux modèles disponibles, sans reconfiguration.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : klique.ai · Technical Deep Dive · How Klique Fits · documentation Klique · Release notes Klique 1.0</span><span class="pg">06 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 7 — LES AGENTS                                       -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Agents">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>06 — IA agentique</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">06 — IA agentique</div>
+      <h2 class="r" style="--d:1">Des agents en production, <em>sous gouvernance</em></h2>
+      <p class="lead r" style="--d:2">Dans Klique, les agents sont des acteurs à part entière. Ils se connectent à votre IdP comme les utilisateurs, avec un contrôle plus fin : leurs propres identifiants, leurs propres quotas, leurs propres règles d'accès, servis par le même ordonnanceur et le même pool.</p>
+      <div class="note r" style="--d:4">Pas de mode spécial. Pas de gouvernance ajoutée après coup.</div>
+    </div>
+    <div class="main">
+      <div class="cells two">
+        <div class="cell r" style="--d:2"><div class="k">OUTILS DU QUOTIDIEN</div><h4>Claude Code, Codex, OpenCode</h4><p>Exécutés comme applications Klique dans des environnements de développement agentiques distants et gouvernés, reliés à la passerelle LLM.</p></div>
+        <div class="cell r" style="--d:3"><div class="k">MCP</div><h4>Serveur MCP Klique</h4><p>Un assistant IA crée projets et tâches, lance des applications et trouve les endpoints de modèles en langage naturel.</p></div>
+        <div class="cell r" style="--d:4"><div class="k">EXÉCUTION SÉCURISÉE</div><h4>NVIDIA OpenShell</h4><p>Un environnement d'exécution surveillé qui protège fichiers internes, réseaux et identifiants pendant l'exécution des agents.</p></div>
+        <div class="cell r" style="--d:5"><div class="k">PASSAGE À L'ÉCHELLE</div><h4>NVIDIA Dynamo</h4><p>Inférence distribuée sur vos GPU, avec réutilisation du contexte en cache, pour absorber la charge agentique.</p></div>
+        <div class="cell r" style="--d:6"><div class="k">TRAÇABILITÉ</div><h4>Chaque évolution est tracée</h4><p>Données, version du modèle et coût de calcul enregistrés derrière chaque réentraînement d'agent.</p></div>
+        <div class="cell r" style="--d:7"><div class="k">PUBLICATION</div><h4>Un catalogue partagé</h4><p>Ce qu'une équipe construit et publie, le reste de l'organisation l'utilise immédiatement, sans code.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : Communiqué Klique × NVIDIA (21 oct. 2026) · Release notes Klique 1.0 · klique.ai — Technical Deep Dive</span><span class="pg">07 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 8 — CHAQUE PROFIL                                    -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Profils">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>07 — Pour chaque profil</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">07 — Pour chaque profil</div>
+      <h2 class="r" style="--d:1">De l'équipe infra à l'agent métier, <em>chacun à sa place</em></h2>
+      <p class="lead r" style="--d:2">La plupart des plateformes IA s'arrêtent à l'API et supposent que tout le monde est développeur. Klique va plus loin : l'infrastructure obtient le contrôle, les builders obtiennent calcul et modèles, et tous les autres un accès en libre-service, comme dans le cloud.</p>
+      <div class="note r" style="--d:4">Chaque acteur entre au périmètre le plus restreint pour lequel il est habilité.</div>
+    </div>
+    <div class="main">
+      <div class="roles">
+        <div class="role r" style="--d:2"><div class="k">Niveau 1</div><h4>Admin cluster</h4><div class="who">Équipe infrastructure</div>
+          <div class="row"><span class="label">Contrôle</span><p>Pools matériels, politiques réseau, sécurité globale</p></div>
+          <div class="row"><span class="label">Fixe</span><p>Les limites de ressources par cluster et par tenant</p></div></div>
+        <div class="role r" style="--d:3"><div class="k">Niveau 2</div><h4>Admin tenant</h4><div class="who">DSI d'une direction ou d'un établissement</div>
+          <div class="row"><span class="label">Contrôle</span><p>Fédération d'identité, gouvernance inter-projets, observabilité</p></div>
+          <div class="row"><span class="label">Fixe</span><p>Allocation des coûts, services IA, quotas et priorités</p></div></div>
+        <div class="role r" style="--d:4"><div class="k">Niveau 3</div><h4>Builder IA</h4><div class="who">Data scientists, développeurs et agents</div>
+          <div class="row"><span class="label">Contrôle</span><p>Ressources, accès et déploiements de son projet</p></div>
+          <div class="row"><span class="label">Obtient</span><p>Environnements en secondes, suivi d'expériences, registre de modèles</p></div></div>
+        <div class="role r" style="--d:5"><div class="k">Niveau 4</div><h4>Utilisateur IA</h4><div class="who">Agents des métiers</div>
+          <div class="row"><span class="label">Obtient</span><p>Modèles, agents et applications publiés, en libre-service</p></div>
+          <div class="row"><span class="label">Sans</span><p>Ticket, identifiant à gérer ni expertise Kubernetes</p></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : klique.ai — Technical Deep Dive · documentation Klique · exemples de périmètres de tenant donnés à titre indicatif</span><span class="pg">08 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 9 — MAÎTRISE FINANCIÈRE                              -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Coûts">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>08 — Maîtrise financière</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">08 — Maîtrise financière</div>
+      <h2 class="r" style="--d:1">Une dépense IA <em>prévisible</em> et attribuée</h2>
+      <p class="lead r" style="--d:2">La dépense est contrôlable, pas seulement visible. Budgets et limites de débit plafonnent l'usage, le routage envoie chaque requête vers le modèle adapté le moins coûteux, et la finance dispose de rapports de refacturation pour prévoir.</p>
+      <div class="note r" style="--d:4">Klique est licencié par GPU ou par utilisateur, jamais au token.</div>
+    </div>
+    <div class="main">
+      <p class="big-quote r" style="--d:2">Chaque token, chaque cycle GPU et chaque euro est rattaché au <em>projet qui l'a consommé</em>. La dépense IA ne croît qu'au rythme autorisé par vos règles.</p>
+      <div class="label r" style="--d:3">Attribution à chaque niveau</div>
+      <div class="levels r" style="--d:4"><div><span>01</span>Utilisateurs</div><div><span>02</span>Groupes</div><div><span>03</span>Projets</div><div><span>04</span>Modèles</div><div><span>05</span>Agents</div><div><span>06</span>Tenants</div></div>
+      <div class="cells two">
+        <div class="cell r" style="--d:5"><div class="k">MÉTRAGE</div><h4>Showback et chargeback</h4><p>Métrage événementiel du calcul, du stockage, des tokens et des utilisateurs, intégrable aux systèmes de facturation.</p></div>
+        <div class="cell r" style="--d:6"><div class="k">INACTIVITÉ</div><h4>Plus de ressources oubliées</h4><p>Tableau de bord des tâches et instances inactives, avec arrêt automatique après un délai défini.</p></div>
+        <div class="cell r" style="--d:7"><div class="k">CAPACITÉ</div><h4>Acheter au bon moment</h4><p>Usage comparé à la capacité par cluster, équipe et projet : vous savez quand le prochain achat est justifié.</p></div>
+        <div class="cell r" style="--d:8"><div class="k">TOKENOMICS</div><h4>Vue de toute la dépense IA</h4><p>Tokens internes et externes par fournisseur, modèle, utilisateur, groupe et projet, avec tendances.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : Communiqué Klique × NVIDIA (21 oct. 2026) · profil Klique (theorg.com) · Release notes Klique 1.0 · klique.ai</span><span class="pg">09 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 10 — SOUVERAINETÉ & DÉPLOIEMENT                      -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Souveraineté">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>09 — Souveraineté</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">09 — Souveraineté</div>
+      <h2 class="r" style="--d:1">Vos données, vos modèles, votre identité <em>restent chez vous</em></h2>
+      <p class="lead r" style="--d:2">Klique est une plateforme auto-déployée. Elle s'installe sur vos clusters GPU et votre Kubernetes, et rejoint les clouds et API que vous payez déjà. Même plan de contrôle, mêmes règles, même visibilité, quel que soit l'environnement.</p>
+      <div class="note r" style="--d:4">Une architecture sans verrouillage : tout environnement, tout silicium, toute infrastructure.</div>
+    </div>
+    <div class="main">
+      <div class="where r" style="--d:2">
+        <div><div class="k">Datacenter · Air-gapped</div><h4>Entièrement scellé</h4><p>Vos clusters GPU, votre Kubernetes, votre réseau. Aucune sortie réseau pour les charges classifiées ou réglementées.</p></div>
+        <div><div class="k">Cloud · API de modèles</div><h4>Les mêmes règles</h4><p>GPU cloud et modèles hébergés gérés avec les mêmes budgets, quotas et clés que tout le reste.</p></div>
+        <div><div class="k">Hybride</div><h4>Une politique, deux mondes</h4><p>Prompts sensibles et entraînement restent sur site, le reste peut déborder vers le cloud, automatiquement.</p></div>
+      </div>
+      <div class="label r" style="--d:4">Compatibilité validée</div>
+      <div class="compat r" style="--d:5">
+        <span class="label">Orchestration</span><div class="vals"><span>Red Hat OpenShift</span><span>SUSE</span><span>Canonical</span><span>Kubernetes upstream</span><span>VMs</span><span>Bare-metal</span></div>
+        <span class="label">HPC</span><div class="vals"><span>Slurm</span><span>PBS</span><span>Singularity</span><span>Pyxis</span></div>
+        <span class="label">Silicium</span><div class="vals"><span>NVIDIA</span><span>AMD</span><span>Intel</span><span>ARM</span></div>
+        <span class="label">Cloud &amp; modèles</span><div class="vals"><span>AWS</span><span>GCP</span><span>Azure</span><span>OpenAI</span><span>Anthropic</span><span>Hugging Face</span></div>
+      </div>
+      <div class="cells r" style="--d:6">
+        <div class="cell"><div class="k">ROUTAGE</div><h4>Selon la localité des données</h4><p>La capacité et le coût entrent aussi dans la décision de placement.</p></div>
+        <div class="cell"><div class="k">MODÈLES OUVERTS</div><h4>Sans facturation au token</h4><p>NVIDIA Nemotron sur votre matériel : aucune donnée ne quitte le tenant.</p></div>
+        <div class="cell"><div class="k">CONTRÔLE</div><h4>Identité sous votre IdP</h4><p>Données, modèles et identités restent sous votre contrôle.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : klique.ai · Technical Deep Dive · documentation Klique · Communiqué Klique × NVIDIA (21 oct. 2026)</span><span class="pg">10 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 11 — SUR DELL AI FACTORY                             -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Dell AI Factory">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>10 — Sur Dell AI Factory</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">10 — Sur Dell AI Factory</div>
+      <h2 class="r" style="--d:1">Un chemin <em>validé</em>, de l'infrastructure au service</h2>
+      <p class="lead r" style="--d:2">Dell propose un blueprint Dell Automation Platform pour Klique sur Dell AI Factory with NVIDIA, avec prise en charge du multi-tenant. Vous obtenez une expérience GPU-as-a-Service et AI-as-a-Service comparable au cloud, sur une infrastructure qui vous appartient.</p>
+      <div class="note r" style="--d:4">Disponible depuis le 16 novembre 2026, positionné pour une disponibilité mondiale.</div>
+    </div>
+    <div class="main">
+      <div class="dstack">
+        <div class="dl top-k r" style="--d:2"><h4>Klique</h4><p>Plan de contrôle : GPU fractionnés, quotas, ordonnancement, isolation des tenants, LLMOps</p></div>
+        <div class="dl bp r" style="--d:3"><h4>Blueprint Dell Automation Platform</h4><p>Déploiement reproductible et multi-tenant, sur Kubernetes ou Red Hat OpenShift</p></div>
+        <div class="dl r" style="--d:4"><h4>NVIDIA AI Enterprise</h4><p>GPU NVIDIA et pile logicielle IA validée</p></div>
+        <div class="dl r" style="--d:5"><h4>Infrastructure Dell</h4><p>Serveurs PowerEdge, stockage PowerScale, réseau PowerSwitch</p></div>
+        <div class="dl r" style="--d:6"><h4>Dell Professional Services</h4><p>Cadrage, intégration et accompagnement de bout en bout</p></div>
+      </div>
+      <div class="cells">
+        <div class="cell r" style="--d:7"><div class="k">USAGES</div><h4>Un socle, plusieurs services</h4><p>GPUaaS, AIaaS, MLOps, LLMOps et applications d'IA générative.</p></div>
+        <div class="cell r" style="--d:8"><div class="k">OPÉRATIONS</div><h4>Intégré de bout en bout</h4><p>Observabilité, RBAC, identité, rapports d'usage par tenant, déploiement en un clic.</p></div>
+        <div class="cell r" style="--d:9"><div class="k">PARTENAIRE</div><h4>Un interlocuteur unique</h4><p>82 % des décideurs veulent un seul partenaire stratégique pour leurs besoins technologiques.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : Dell — FAQ et messages du lancement SC26 (nov. 2026) · Enquête Vanson Bourne pour Dell auprès de 2 950 décideurs (juin 2026)</span><span class="pg">11 / 12</span></div>
+</section>
+
+<!-- ========================================================= -->
+<!-- SLIDE 12 — CE QUI CHANGE + PROCHAINES ÉTAPES               -->
+<!-- ========================================================= -->
+<section class="slide" data-title="Résultats">
+  <div class="top"><span><b>Klique</b> · Dell AI Factory</span><span>11 — Ce qui change</span></div>
+  <div class="cols">
+    <div class="side">
+      <div class="num r" style="--d:0">11 — Ce qui change</div>
+      <h2 class="r" style="--d:1">Utilisation en hausse. Dépense maîtrisée. <em>Livraison accélérée.</em></h2>
+      <p class="lead r" style="--d:2">Le résultat : une IA plus simple d'accès, plus rapide à adopter et difficile à dépasser. Vos équipes avancent vite, vos règles tiennent, et la DSI passe de l'exploitation d'infrastructure à l'activation de cas d'usage.</p>
+      <div class="note r" style="--d:4">Pour la direction : la preuve que l'investissement IA est utilisé, pas seulement approuvé.</div>
+    </div>
+    <div class="main">
+      <div class="ba r" style="--d:2">
+        <div class="h">Indicateur</div><div class="h">Aujourd'hui</div><div class="h after">Avec Klique</div>
+        <div class="dim">Utilisation des GPU</div>
+        <div><div class="meter" style="color:#8C8D92"><div class="t"><div class="f" style="--w:9%"></div></div><span class="bef">9 %</span></div></div>
+        <div><div class="meter" style="color:var(--accent)"><div class="t"><div class="f" style="--w:100%"></div></div><span class="aft">100 %</span></div></div>
+        <div class="dim">Dépense IA</div><div><span class="bef">Opaque</span></div><div><span class="aft">Attribuée</span></div>
+        <div class="dim">Mise à disposition</div><div><span class="bef">Semaines</span></div><div><span class="aft">Minutes</span></div>
+        <div class="dim">Conformité</div><div><span class="bef">Ajoutée après coup</span></div><div><span class="aft">Prêt pour l'audit dès le jour 1</span></div>
+      </div>
+      <div class="label r" style="--d:4">Prochaines étapes proposées</div>
+      <div class="next">
+        <div class="cell r" style="--d:5"><div class="k">ÉTAPE 1</div><h4>Atelier de cadrage</h4><p>Cas d'usage prioritaires, organisation des tenants, règles de gouvernance cibles.</p></div>
+        <div class="cell r" style="--d:6"><div class="k">ÉTAPE 2</div><h4>État des lieux</h4><p>Usage réel de vos GPU, de vos API de modèles et de vos outils IA aujourd'hui.</p></div>
+        <div class="cell r" style="--d:7"><div class="k">ÉTAPE 3</div><h4>Pilote sur le blueprint</h4><p>Klique sur Dell AI Factory, avec des indicateurs de succès définis ensemble.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Sources : klique.ai — How Klique Fits (valeurs « avant / après » publiées par l'éditeur, à valider dans votre contexte) · Contact : steve.leherpeux@dell.com</span><span class="pg">12 / 12</span></div>
+</section>
+
+</div></div>
+
+<!-- === CHROME HORS SCÈNE : progression, navigation, édition === -->
+<div class="progress" id="progress"></div>
+<div class="navbtns"><button id="prev" aria-label="Slide précédente">←</button><button id="next" aria-label="Slide suivante">→</button></div>
+<div class="edit-hot" aria-hidden="true"></div>
+<button class="edit-btn" id="editBtn">✎ Modifier (E)</button>
+
+<script>
+/* === STAGE SCALING : la scène 1920×1080 est mise à l'échelle d'un bloc === */
+(function(){
+  var stage=document.getElementById('stage');
+  function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='scale('+k+')';}
+  addEventListener('resize',fit);fit();
+
+  /* === NAVIGATION : clavier, boutons, swipe === */
+  var slides=[].slice.call(document.querySelectorAll('.slide')),cur=0,editing=false;
+  var prog=document.getElementById('progress');
+  function go(n){
+    n=Math.max(0,Math.min(slides.length-1,n)); if(n===cur&&slides[n].classList.contains('active'))return;
+    slides[cur].classList.remove('active'); cur=n;
+    // relance les animations de la slide d'arrivée
+    void slides[cur].offsetWidth; slides[cur].classList.add('active');
+    prog.style.width=((cur+1)/slides.length*100)+'%';
+    onEnter(slides[cur]); history.replaceState(null,'','#'+(cur+1));
+  }
+  document.getElementById('prev').onclick=function(){go(cur-1)};
+  document.getElementById('next').onclick=function(){go(cur+1)};
+  addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&editing){toggleEdit();return;}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save();return;}
+    if(editing)return;
+    if(['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();go(cur+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key)>-1){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home')go(0); else if(e.key==='End')go(slides.length-1);
+    else if(e.key.toLowerCase()==='e')toggleEdit();
+  });
+  var sx=null;
+  addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
+  addEventListener('touchend',function(e){if(sx===null||editing)return;var dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));sx=null;});
+
+  /* === SLIDE 2 : compteurs animés === */
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function onEnter(s){
+    s.querySelectorAll('[data-count]').forEach(function(el){
+      var t=+el.dataset.count; if(reduce){el.textContent=t+'%';return;}
+      var t0=null; function step(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/900);el.textContent=Math.round(t*(1-Math.pow(1-p,3)))+'%';if(p<1)requestAnimationFrame(step);}
+      el.textContent='0%'; setTimeout(function(){requestAnimationFrame(step)},350);
+    });
+    if(s.querySelector('[data-toggle="pool"]'))setPool(poolState);
+  }
+
+  /* === SLIDE 4 : bascule silos / pool mutualisé === */
+  var poolState='silo';
+  function setPool(v){
+    poolState=v;
+    document.querySelectorAll('[data-toggle="pool"] button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)});
+    document.querySelector('.set.silo').classList.toggle('hide',v!=='silo');
+    document.querySelector('.set.pool').classList.toggle('hide',v!=='pool');
+    document.querySelectorAll('.set .fill').forEach(function(f){f.style.width='0'});
+    setTimeout(function(){document.querySelectorAll('.set.'+v+' .fill').forEach(function(f){f.style.width=f.dataset.w})},120);
+  }
+  document.querySelectorAll('[data-toggle="pool"] button').forEach(function(b){b.onclick=function(){setPool(b.dataset.v)}});
+
+  /* === SLIDE 6 : routeur de requêtes (scénarios illustratifs) === */
+  var R=[
+    {q:'Synthèse d\u2019un dossier contenant des données personnelles',c:['Sensibilité : élevée','Données : rester sur site','Règle : modèle interne'],d:0},
+    {q:'Résumé de textes réglementaires publics, en grand volume',c:['Sensibilité : faible','Priorité : coût','Volume : élevé'],d:1},
+    {q:'Analyse complexe sur des données non sensibles',c:['Sensibilité : faible','Priorité : qualité','Bascule : automatique'],d:2}
+  ];
+  function route(i){
+    document.querySelectorAll('#rtabs button').forEach(function(b){b.classList.toggle('on',+b.dataset.i===i)});
+    document.getElementById('rq').textContent=R[i].q;
+    document.getElementById('rc').innerHTML=R[i].c.map(function(x){return '<span class="chip">'+x+'</span>'}).join('');
+    document.querySelectorAll('.dest').forEach(function(d){d.classList.toggle('on',+d.dataset.d===R[i].d)});
+  }
+  document.querySelectorAll('#rtabs button').forEach(function(b){b.onclick=function(){route(+b.dataset.i)}});
+  route(0);
+
+  /* === GARDE-FOU DE MISE EN PAGE : réduit légèrement le texte si une colonne déborde === */
+  function guard(){
+    document.querySelectorAll('.main,.side').forEach(function(box){
+      var s=1; box.style.zoom='';
+      while(box.scrollHeight>box.clientHeight+2&&s>0.84){s-=0.03;box.style.zoom=s;}
+    });
+  }
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){document.body.classList.add('measuring');guard();document.body.classList.remove('measuring');});
+
+  /* === MODE ÉDITION : E ou coin haut-gauche, Ctrl+S pour enregistrer === */
+  var editBtn=document.getElementById('editBtn');
+  function toggleEdit(){
+    editing=!editing; document.body.classList.toggle('editing',editing);
+    stage.querySelectorAll('h1,h2,h3,h4,p,.lead,.note,.num,.kick,.label,.k,.who,.dim,.bef,.aft,.foot span,.top span,.layer .eng-t,.dest,.chip,.levels div').forEach(function(el){el.contentEditable=editing?'true':'false'});
+    editBtn.textContent=editing?'✓ Terminer (Échap) · Ctrl+S pour enregistrer':'✎ Modifier (E)';
+  }
+  editBtn.onclick=toggleEdit;
+  function save(){
+    var was=editing; if(was)toggleEdit();
+    var html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+    a.download='klique-dell-ai-factory.html';a.click(); if(was)toggleEdit();
+  }
+
+  /* === DÉMARRAGE : slide depuis l'URL (#n) === */
+  var h=parseInt(location.hash.slice(1),10); slides[0].classList.remove('active'); cur=0;
+  slides[(h>0&&h<=slides.length)?h-1:0].classList.add('active'); cur=(h>0&&h<=slides.length)?h-1:0;
+  prog.style.width=((cur+1)/slides.length*100)+'%'; onEnter(slides[cur]);
+})();
+</script>
+</body>
+</html>
