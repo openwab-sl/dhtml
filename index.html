@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="glean-artifact-type" content="web_design">
+  <title>TSR At Dell / Steve Leherpeux</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --artifact-paper: #f3efe5;
+      --artifact-paper-light: #fbf8f0;
+      --artifact-ink: #1d3442;
+      --artifact-muted: #5b6870;
+      --artifact-blue: #0c5278;
+      --artifact-blue-deep: #093b59;
+      --artifact-orange: #e76b32;
+      --artifact-rule: #c9c2b5;
+      --artifact-soft-orange: color-mix(in srgb, var(--artifact-orange) 13%, var(--artifact-paper-light));
+      --artifact-soft-blue: color-mix(in srgb, var(--artifact-blue) 10%, var(--artifact-paper-light));
+      --artifact-on-blue: #fffaf0;
+      --artifact-width: 1160px;
+      --artifact-serif: Georgia, "Times New Roman", serif;
+      --artifact-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    html[data-theme='dark'] {
+      color-scheme: dark;
+      --artifact-paper: #17252d;
+      --artifact-paper-light: #20333d;
+      --artifact-ink: #eef0e9;
+      --artifact-muted: #bac4c6;
+      --artifact-blue: #79b9dc;
+      --artifact-blue-deep: #15394d;
+      --artifact-orange: #ff9a61;
+      --artifact-rule: #42545b;
+      --artifact-on-blue: #fffaf0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background-color: var(--artifact-paper);
+      background-image: radial-gradient(color-mix(in srgb, var(--artifact-rule) 22%, transparent) .6px, transparent .6px);
+      background-size: 7px 7px;
+      color: var(--artifact-ink);
+      font-family: var(--artifact-sans);
+      line-height: 1.55;
+    }
+    a { color: inherit; }
+    .site { width: min(var(--artifact-width), 100% - 48px); margin: 0 auto; }
+    .site-header { border-bottom: 1px solid var(--artifact-ink); }
+    .masthead { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:24px 0 20px; }
+    .brand { display:flex; align-items:center; gap:14px; text-decoration:none; }
+    .brand-mark { display:grid; place-items:center; width:52px; height:52px; background:var(--artifact-blue); color:var(--artifact-on-blue); font-family:var(--artifact-serif); font-size:22px; font-weight:700; letter-spacing:-.08em; }
+    .brand-copy { display:grid; gap:2px; }
+    .brand-copy strong { font-family:var(--artifact-serif); font-size:22px; line-height:1; letter-spacing:-.04em; }
+    .brand-copy small { color:var(--artifact-muted); font-size:11px; letter-spacing:.11em; text-transform:uppercase; }
+    .edition { color:var(--artifact-muted); font-size:11px; font-weight:700; letter-spacing:.16em; text-align:right; text-transform:uppercase; }
+    .nav { display:flex; justify-content:space-between; align-items:center; gap:20px; min-height:46px; border-top:1px solid var(--artifact-rule); }
+    .nav-links { display:flex; flex-wrap:wrap; gap:clamp(16px, 3vw, 34px); }
+    .nav a { color:var(--artifact-ink); font-size:11px; font-weight:750; letter-spacing:.12em; text-decoration:none; text-transform:uppercase; }
+    .nav a:hover, .nav a:focus-visible { color:var(--artifact-orange); }
+    .nav-note { color:var(--artifact-muted); font-family:var(--artifact-serif); font-size:13px; font-style:italic; }
+    .lead { position:relative; display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(270px, .85fr); gap:clamp(28px, 6vw, 78px); align-items:center; min-height:390px; padding:48px clamp(22px, 5vw, 62px); margin:32px 0 24px; overflow:hidden; background:var(--artifact-blue-deep); color:var(--artifact-on-blue); }
+    .lead-copy { position:relative; z-index:1; }
+    .eyebrow, .section-kicker { display:flex; align-items:center; gap:9px; margin:0 0 17px; color:var(--artifact-orange); font-size:10px; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width:23px; height:2px; background:var(--artifact-orange); }
+    h1 { max-width:620px; margin:0; font-family:var(--artifact-serif); font-size:clamp(42px, 6.2vw, 76px); font-weight:500; line-height:.98; letter-spacing:-.055em; }
+    .hero-copy { max-width:580px; margin:20px 0 0; color:var(--artifact-on-blue); font-size:15px; line-height:1.75; }
+    .hero-cta { display:inline-flex; align-items:center; gap:11px; margin-top:25px; padding:10px 0 7px; border-bottom:1px solid var(--artifact-orange); color:var(--artifact-on-blue); font-size:11px; font-weight:750; letter-spacing:.1em; text-decoration:none; text-transform:uppercase; }
+    .hero-cta span { color:var(--artifact-orange); font-size:17px; line-height:1; transition:transform .18s ease; }
+    .hero-cta:hover span { transform:translateX(4px); }
+    .lead-art { position:relative; display:grid; place-items:center; min-height:270px; overflow:hidden; border:1px solid color-mix(in srgb, var(--artifact-on-blue) 32%, transparent); background:linear-gradient(135deg, color-mix(in srgb, var(--artifact-blue) 54%, var(--artifact-blue-deep)), var(--artifact-blue-deep)); color:var(--artifact-on-blue); }
+    .lead-art::before, .lead-art::after { content:""; position:absolute; border:1px solid color-mix(in srgb, var(--artifact-on-blue) 38%, transparent); border-radius:50%; }
+    .lead-art::before { width:240px; height:240px; }
+    .lead-art::after { width:180px; height:180px; border-color:color-mix(in srgb, var(--artifact-orange) 78%, transparent); }
+    .lead-orbit { position:absolute; width:1px; height:110%; background:color-mix(in srgb, var(--artifact-on-blue) 27%, transparent); transform:rotate(42deg); }
+    .lead-stamp { position:relative; z-index:1; display:grid; place-items:center; width:112px; height:112px; border:1px solid var(--artifact-orange); border-radius:50%; background:var(--artifact-blue-deep); color:var(--artifact-on-blue); font-family:var(--artifact-serif); font-size:28px; letter-spacing:-.06em; }
+    .lead-art-label { position:absolute; right:14px; bottom:12px; color:var(--artifact-on-blue); font-size:9px; font-weight:750; letter-spacing:.18em; text-transform:uppercase; }
+    .ticker { display:flex; align-items:center; gap:12px; padding:10px 0 12px; border-bottom:1px solid var(--artifact-rule); color:var(--artifact-muted); font-size:10px; font-weight:750; letter-spacing:.13em; text-transform:uppercase; }
+    .ticker-mark { width:7px; height:7px; border-radius:50%; background:var(--artifact-orange); }
+    .editorial-layout { display:grid; grid-template-columns:minmax(0, 1.65fr) minmax(250px, .75fr); gap:clamp(28px, 5vw, 64px); padding:36px 0 54px; }
+    .work { min-width:0; }
+    .work-head { display:flex; justify-content:space-between; align-items:end; gap:18px; padding-bottom:17px; border-bottom:1px solid var(--artifact-ink); }
+    .section-kicker { margin-bottom:8px; }
+    h2 { margin:0; font-family:var(--artifact-serif); font-size:clamp(29px, 4vw, 42px); font-weight:500; line-height:1.05; letter-spacing:-.045em; }
+    .work-subtitle { margin:7px 0 0; color:var(--artifact-muted); font-size:13px; }
+    .search-wrap { flex:0 0 190px; }
+    .search-wrap label { display:block; margin-bottom:5px; color:var(--artifact-muted); font-size:9px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .search-wrap input { width:100%; min-height:39px; padding:8px 10px; border:1px solid var(--artifact-rule); border-radius:0; outline:none; background:var(--artifact-paper-light); color:var(--artifact-ink); font:inherit; font-size:12px; }
+    .search-wrap input:focus { border-color:var(--artifact-orange); box-shadow:0 0 0 2px var(--artifact-soft-orange); }
+    .project-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; padding-top:18px; }
+    .project-card { min-width:0; border:1px solid var(--artifact-rule); background:var(--artifact-paper-light); color:var(--artifact-ink); transition:border-color .18s ease, transform .18s ease; }
+    .project-card:hover { transform:translateY(-2px); border-color:var(--artifact-orange); }
+    .project-visual { position:relative; display:flex; align-items:flex-end; min-height:148px; padding:17px; overflow:hidden; background:var(--artifact-blue-deep); color:var(--artifact-on-blue); }
+    .project-visual::before { content:""; position:absolute; width:145px; height:145px; right:-28px; top:-54px; border:1px solid color-mix(in srgb, var(--artifact-on-blue) 50%, transparent); border-radius:50%; }
+    .project-visual::after { content:""; position:absolute; width:105px; height:105px; right:-7px; top:-34px; border:1px solid color-mix(in srgb, var(--artifact-orange) 85%, transparent); border-radius:50%; }
+    .project-visual.ai-visual { background:var(--artifact-orange); color:var(--artifact-ink); }
+    .project-visual.ai-visual .visual-caption { color:var(--artifact-ink); }
+    .visual-code { position:relative; z-index:1; font-family:var(--artifact-serif); font-size:38px; line-height:1; letter-spacing:-.07em; }
+    .visual-caption { position:absolute; z-index:1; right:14px; bottom:15px; max-width:55%; color:var(--artifact-on-blue); font-size:9px; font-weight:800; letter-spacing:.14em; text-align:right; text-transform:uppercase; }
+    .project-content { padding:17px 17px 15px; }
+    .project-tag { display:inline-block; padding:4px 7px; background:var(--artifact-soft-orange); color:var(--artifact-ink); font-size:9px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+    .project-card h3 { margin:12px 0 7px; font-family:var(--artifact-serif); font-size:23px; font-weight:500; line-height:1.1; letter-spacing:-.035em; }
+    .project-card p { margin:0; color:var(--artifact-muted); font-size:12px; line-height:1.65; }
+    .project-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:17px; padding-top:12px; border-top:1px solid var(--artifact-rule); }
+    .project-meta { color:var(--artifact-muted); font-size:9px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+    .source-link { color:var(--artifact-blue); font-size:10px; font-weight:800; letter-spacing:.06em; text-decoration:none; text-transform:uppercase; white-space:nowrap; }
+    .source-link:hover { color:var(--artifact-orange); text-decoration:underline; }
+    .empty-state { grid-column:1 / -1; padding:22px; border:1px dashed var(--artifact-rule); color:var(--artifact-muted); font-size:13px; }
+    .sidebar { display:flex; flex-direction:column; gap:22px; }
+    .side-block { padding:18px 0; border-top:1px solid var(--artifact-ink); }
+    .side-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:13px; }
+    .side-heading h2 { font-size:24px; }
+    .side-mark { color:var(--artifact-orange); font-family:var(--artifact-serif); font-size:20px; }
+    .about-copy p { margin:0 0 12px; color:var(--artifact-muted); font-size:13px; line-height:1.75; }
+    .about-copy strong { color:var(--artifact-ink); }
+    .editor-note { padding:15px; background:var(--artifact-soft-blue); color:var(--artifact-muted); font-size:11px; line-height:1.7; }
+    .editor-note strong { color:var(--artifact-ink); }
+    footer { border-top:1px solid var(--artifact-ink); padding:24px 0 32px; color:var(--artifact-muted); font-size:11px; }
+    .footer-row { display:flex; justify-content:space-between; align-items:flex-start; gap:28px; }
+    .footer-title { margin:0 0 6px; color:var(--artifact-ink); font-family:var(--artifact-serif); font-size:17px; font-weight:600; }
+    .disclaimer { max-width:760px; margin:0; line-height:1.7; }
+    .footer-signoff { color:var(--artifact-orange); font-weight:750; white-space:nowrap; }
+    [hidden] { display:none !important; }
+    :focus-visible { outline:2px solid var(--artifact-orange); outline-offset:3px; }
+    @media (max-width: 850px) {
+      .lead { grid-template-columns:minmax(0, 1fr) minmax(220px, .75fr); gap:24px; padding:38px 28px; }
+      .editorial-layout { grid-template-columns:minmax(0, 1.4fr) minmax(220px, .8fr); gap:26px; }
+      .project-grid { grid-template-columns:1fr; }
+      .project-visual { min-height:125px; }
+    }
+    @media (max-width: 640px) {
+      .site { width:min(100% - 32px, var(--artifact-width)); }
+      .masthead { padding:18px 0 15px; }
+      .brand-mark { width:44px; height:44px; }
+      .brand-copy strong { font-size:19px; }
+      .edition { max-width:100px; font-size:9px; }
+      .nav { align-items:flex-start; flex-direction:column; gap:5px; padding:10px 0; }
+      .nav-links { gap:14px; }
+      .nav a { font-size:9px; }
+      .nav-note { font-size:11px; }
+      .lead { grid-template-columns:1fr; gap:22px; min-height:auto; padding:35px 22px 22px; margin-top:21px; }
+      h1 { font-size:clamp(42px, 13vw, 62px); }
+      .lead-art { min-height:175px; }
+      .lead-art::before { width:190px; height:190px; }
+      .lead-art::after { width:140px; height:140px; }
+      .lead-stamp { width:88px; height:88px; font-size:23px; }
+      .ticker { flex-wrap:wrap; font-size:9px; }
+      .editorial-layout { grid-template-columns:1fr; padding-top:28px; }
+      .work-head { align-items:flex-start; flex-direction:column; }
+      .search-wrap { width:100%; flex-basis:auto; }
+      .project-grid { grid-template-columns:1fr; }
+      .project-visual { min-height:150px; }
+      .footer-row { flex-direction:column; gap:12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+    }
+    @media print {
+      @page { size: auto !important; }
+      body { margin:0; padding:0.4in 0.6in; background:var(--artifact-paper); color:var(--artifact-ink); print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .site { width:100%; max-width:100%; }
+      .nav, .search-wrap, .hero-cta { display:none !important; }
+      .lead, .editorial-layout, footer { break-inside:avoid; }
+      .lead { min-height:0; }
+      .project-card, .side-block, .editor-note { break-inside:avoid; }
+      .project-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+      *, *::before, *::after { animation:none !important; transition:none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="site">
+    <header class="site-header" id="home" data-glean-id="site-header">
+      <div class="masthead">
+        <a class="brand" href="#home" aria-label="TSR At Dell, accueil">
+          <span class="brand-mark" aria-hidden="true">TSR</span>
+          <span class="brand-copy"><strong>TSR At Dell</strong><small>Steve Leherpeux · DHTML</small></span>
+        </a>
+        <div class="edition">Tech · infrastructure · IA</div>
+      </div>
+      <nav class="nav" aria-label="Navigation principale">
+        <div class="nav-links">
+          <a href="#home">Accueil</a>
+          <a href="#about">À propos</a>
+          <a href="#presentations">Présentations</a>
+        </div>
+        <span class="nav-note">Un carnet pour explorer la tech</span>
+      </nav>
+    </header>
+
+    <main>
+      <section class="lead" data-glean-id="hero">
+        <div class="lead-copy">
+          <p class="eyebrow">DHTML · Présentations</p>
+          <h1>De l’IT, du Dell<br>et un peu d'IA.</h1>
+          <p class="hero-copy">Bienvenue dans mon petit coin DHTML : des présentations web autour des technologies, des idées et de l’univers Dell — faites pour être claires, utiles et agréables à parcourir.</p>
+          <a class="hero-cta" href="#presentations">Explorer les présentations <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="lead-art" aria-hidden="true">
+          <span class="lead-orbit"></span>
+          <span class="lead-stamp">D / D</span>
+          <span class="lead-art-label">Dell · DHTML · Découverte</span>
+        </div>
+      </section>
+
+      <div class="ticker" aria-label="Thèmes du site" data-glean-id="topic-strip">
+        <span class="ticker-mark" aria-hidden="true"></span>
+        <span>Technologies</span><span aria-hidden="true">·</span><span>Infrastructure</span><span aria-hidden="true">·</span><span>Cyber-résilience</span><span aria-hidden="true">·</span><span>Intelligence artificielle</span>
+      </div>
+
+      <div class="editorial-layout">
+        <section class="work" id="presentations" data-glean-id="presentations">
+          <div class="work-head">
+            <div class="work-title">
+              <p class="section-kicker">À découvrir</p>
+              <h2>Les présentations</h2>
+              <p class="work-subtitle">Des sujets IT et Dell, au fil des pages.</p>
+            </div>
+            <div class="search-wrap">
+              <label for="search">Trouver un sujet</label>
+              <input id="search" type="search" placeholder="Ex. Data Domain" autocomplete="off" aria-label="Filtrer les présentations">
+            </div>
+          </div>
+          <div class="project-grid" id="project-list">
+            <article class="project-card" data-glean-id="article-power-protect-data-domain" data-search="power protect data domain protection données cyber résilience dell">
+              <div class="project-visual" aria-hidden="true">
+                <span class="visual-code">PP</span>
+                <span class="visual-caption">Protection · Résilience</span>
+              </div>
+              <div class="project-content">
+                <span class="project-tag">Cyber-résilience</span>
+                <h3>Dell PowerProtect &amp; Data Domain</h3>
+                <p>La cyber-résilience simplifiée : aperçu des solutions, de leur positionnement et de la gamme.</p>
+                <div class="project-foot">
+                  <span class="project-meta">Présentation publique</span>
+                  <a class="source-link" href="https://dell-my.sharepoint.com/personal/steve_leherpeux_dell_com/Documents/%23Pr%C3%A9sentations%20FY27/DHTML%20Pr%C3%A9sentations/PowerProtect_DataDomain__public.html?web=1" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+                </div>
+              </div>
+            </article>
+            <article class="project-card" data-glean-id="article-klique-dell-ai-factory" data-search="klique dell ai factory intelligence artificielle orchestration gouvernance modèles gpu">
+              <div class="project-visual ai-visual" aria-hidden="true">
+                <span class="visual-code">AI</span>
+                <span class="visual-caption">Orchestration · Modèles</span>
+              </div>
+              <div class="project-content">
+                <span class="project-tag">IA · Dell AI Factory</span>
+                <h3>Klique sur Dell AI Factory</h3>
+                <p>Le plan de contrôle de l’IA : orchestration des ressources, gouvernance et routage des modèles.</p>
+                <div class="project-foot">
+                  <span class="project-meta">12 séquences · Klique avec NVIDIA</span>
+                  <a class="source-link" href="https://dell-my.sharepoint.com/personal/steve_leherpeux_dell_com/Documents/%23Pr%C3%A9sentations%20FY27/DHTML%20Pr%C3%A9sentations/klique-dell-ai-factory.html?web=1" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+                </div>
+              </div>
+            </article>
+            <div class="empty-state" id="empty-state" hidden>Aucun sujet ne correspond à cette recherche. Essaie un autre mot-clé.</div>
+          </div>
+        </section>
+
+        <aside class="sidebar" aria-label="À propos et informations">
+          <section class="side-block" id="about" data-glean-id="about">
+            <div class="side-heading">
+              <div><p class="section-kicker">Le rédacteur</p><h2>Salut, moi c’est Steve</h2></div>
+              <span class="side-mark" aria-hidden="true">✳</span>
+            </div>
+            <div class="about-copy">
+              <p>Je suis <strong>Steve Leherpeux</strong>. Ici, je rassemble des présentations DHTML sur des sujets IT et Dell qui méritent un petit détour. L’idée : expliquer simplement, partager ce qui m’intéresse et garder le tout vivant, visuel et facile à explorer.</p>
+              <p>Pas besoin d’un mode d’emploi de 40 pages : on clique, on découvre, et on repart avec l’essentiel.</p>
+            </div>
+          </section>
+          <div class="editor-note" data-glean-id="content-note"><strong>Petit point transparence :</strong> l’Index ne mentionnait que PowerProtect, mais l’inventaire du dossier fait aussi apparaître la présentation Klique. Les deux liens ci-dessus ouvrent directement les fichiers HTML du dossier.</div>
+        </aside>
+      </div>
+    </main>
+
+    <footer data-glean-id="footer">
+      <div class="footer-row">
+        <div>
+          <p class="footer-title">TSR At Dell / Steve Leherpeux</p>
+          <p class="disclaimer">Ce site est un espace personnel de partage et de présentation. Son contenu reflète une démarche personnelle et ne constitue pas une communication officielle, une recommandation ou une prise de position de Dell Technologies. Dell, ses marques et ses produits sont la propriété de leurs détenteurs respectifs.</p>
+        </div>
+        <span class="footer-signoff">Fait avec curiosité &amp; une touche d’orange.</span>
+      </div>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      var input = document.getElementById('search');
+      var cards = Array.prototype.slice.call(document.querySelectorAll('.project-card'));
+      var empty = document.getElementById('empty-state');
+      input.addEventListener('input', function () {
+        var query = input.value.trim().toLocaleLowerCase('fr');
+        var visibleCount = 0;
+        cards.forEach(function (card) {
+          var matches = !query || card.dataset.search.toLocaleLowerCase('fr').includes(query);
+          card.hidden = !matches;
+          if (matches) visibleCount += 1;
+        });
+        empty.hidden = visibleCount > 0;
+      });
+    })();
+    if (window.GleanBridge && window.GleanBridge.postMessage && window.GleanBridge.onMessage) {
+      window.GleanBridge.postMessage({ actionId: 'export-pdf', type: 'glean-add-menu', metadata: { label: 'Export as PDF', icon: 'export' } });
+      window.GleanBridge.onMessage('action', function (data) {
+        if (data.actionId === 'export-pdf') window.print();
+      });
+    }
+  </script>
+</body>
+</html>
