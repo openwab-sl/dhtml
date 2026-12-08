@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="glean-artifact-type" content="web_design">
+  <meta name="description" content="CV et bio de Steve Leherpeux — avant-vente, infrastructures, Data Center, IA et transformation numérique.">
+  <title>Steve Leherpeux — CV &amp; Bio</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --artifact-paper: #f3efe5;
+      --artifact-paper-light: #fbf8f0;
+      --artifact-ink: #1d3442;
+      --artifact-muted: #5b6870;
+      --artifact-blue: #0c5278;
+      --artifact-blue-deep: #093b59;
+      --artifact-orange: #e76b32;
+      --artifact-rule: #c9c2b5;
+      --artifact-soft-orange: color-mix(in srgb, var(--artifact-orange) 13%, var(--artifact-paper-light));
+      --artifact-soft-blue: color-mix(in srgb, var(--artifact-blue) 10%, var(--artifact-paper-light));
+      --artifact-on-blue: #fffaf0;
+      --artifact-width: 1160px;
+      --artifact-serif: Georgia, "Times New Roman", serif;
+      --artifact-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    html[data-theme='dark'] {
+      color-scheme: dark;
+      --artifact-paper: #17252d;
+      --artifact-paper-light: #20333d;
+      --artifact-ink: #eef0e9;
+      --artifact-muted: #bac4c6;
+      --artifact-blue: #79b9dc;
+      --artifact-blue-deep: #15394d;
+      --artifact-orange: #ff9a61;
+      --artifact-rule: #42545b;
+      --artifact-on-blue: #fffaf0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background-color: var(--artifact-paper);
+      background-image: radial-gradient(color-mix(in srgb, var(--artifact-rule) 22%, transparent) .6px, transparent .6px);
+      background-size: 7px 7px;
+      color: var(--artifact-ink);
+      font-family: var(--artifact-sans);
+      line-height: 1.6;
+    }
+    a { color: inherit; }
+    .site { width: min(var(--artifact-width), 100% - 48px); margin: 0 auto; }
+    .site-header { border-bottom: 1px solid var(--artifact-ink); }
+    .masthead { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:24px 0 20px; }
+    .brand { display:flex; align-items:center; gap:14px; text-decoration:none; }
+    .brand-mark { display:grid; place-items:center; width:52px; height:52px; background:var(--artifact-blue); color:var(--artifact-on-blue); font-family:var(--artifact-serif); font-size:22px; font-weight:700; letter-spacing:-.08em; }
+    .brand-copy { display:grid; gap:2px; }
+    .brand-copy strong { font-family:var(--artifact-serif); font-size:22px; line-height:1; letter-spacing:-.04em; }
+    .brand-copy small { color:var(--artifact-muted); font-size:11px; letter-spacing:.11em; text-transform:uppercase; }
+    .edition { color:var(--artifact-muted); font-size:11px; font-weight:700; letter-spacing:.16em; text-align:right; text-transform:uppercase; }
+    .nav { display:flex; justify-content:space-between; align-items:center; gap:20px; min-height:46px; border-top:1px solid var(--artifact-rule); }
+    .nav-links { display:flex; flex-wrap:wrap; gap:clamp(16px, 3vw, 34px); }
+    .nav a { color:var(--artifact-ink); font-size:11px; font-weight:750; letter-spacing:.12em; text-decoration:none; text-transform:uppercase; }
+    .nav a:hover, .nav a:focus-visible { color:var(--artifact-orange); }
+    .nav-note { color:var(--artifact-muted); font-family:var(--artifact-serif); font-size:13px; font-style:italic; }
+    .lead { position:relative; display:grid; grid-template-columns:minmax(0, 1.25fr) minmax(250px, .75fr); gap:clamp(28px, 6vw, 78px); align-items:center; min-height:350px; padding:44px clamp(22px, 5vw, 62px); margin:32px 0 22px; overflow:hidden; background:var(--artifact-blue-deep); color:var(--artifact-on-blue); }
+    .lead-copy { position:relative; z-index:1; }
+    .eyebrow, .section-kicker { display:flex; align-items:center; gap:9px; margin:0 0 15px; color:var(--artifact-orange); font-size:10px; font-weight:800; letter-spacing:.17em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width:23px; height:2px; background:var(--artifact-orange); }
+    h1 { max-width:650px; margin:0; font-family:var(--artifact-serif); font-size:clamp(42px, 6.2vw, 76px); font-weight:500; line-height:.98; letter-spacing:-.055em; }
+    .hero-copy { max-width:620px; margin:19px 0 0; color:var(--artifact-on-blue); font-size:15px; line-height:1.75; }
+    .hero-actions { display:flex; flex-wrap:wrap; gap:22px; align-items:center; margin-top:24px; }
+    .hero-cta { display:inline-flex; align-items:center; gap:10px; padding:9px 0 6px; border-bottom:1px solid var(--artifact-orange); color:var(--artifact-on-blue); font-size:10px; font-weight:750; letter-spacing:.1em; text-decoration:none; text-transform:uppercase; }
+    .hero-cta span { color:var(--artifact-orange); font-size:17px; line-height:1; }
+    .lead-art { position:relative; display:grid; place-items:center; min-height:245px; overflow:hidden; border:1px solid color-mix(in srgb, var(--artifact-on-blue) 32%, transparent); background:linear-gradient(135deg, color-mix(in srgb, var(--artifact-blue) 54%, var(--artifact-blue-deep)), var(--artifact-blue-deep)); color:var(--artifact-on-blue); }
+    .lead-art::before, .lead-art::after { content:""; position:absolute; border:1px solid color-mix(in srgb, var(--artifact-on-blue) 38%, transparent); border-radius:50%; }
+    .lead-art::before { width:230px; height:230px; }
+    .lead-art::after { width:172px; height:172px; border-color:color-mix(in srgb, var(--artifact-orange) 78%, transparent); }
+    .lead-orbit { position:absolute; width:1px; height:110%; background:color-mix(in srgb, var(--artifact-on-blue) 27%, transparent); transform:rotate(42deg); }
+    .lead-stamp { position:relative; z-index:1; display:grid; place-items:center; width:112px; height:112px; border:1px solid var(--artifact-orange); border-radius:50%; background:var(--artifact-blue-deep); color:var(--artifact-on-blue); font-family:var(--artifact-serif); font-size:31px; letter-spacing:-.06em; }
+    .lead-art-label { position:absolute; right:14px; bottom:12px; color:var(--artifact-on-blue); font-size:9px; font-weight:750; letter-spacing:.18em; text-transform:uppercase; }
+    .ticker { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:10px 0 12px; border-bottom:1px solid var(--artifact-rule); color:var(--artifact-muted); font-size:10px; font-weight:750; letter-spacing:.13em; text-transform:uppercase; }
+    .ticker-mark { width:7px; height:7px; border-radius:50%; background:var(--artifact-orange); }
+    .layout { display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(250px, .72fr); gap:clamp(28px, 5vw, 64px); padding:36px 0 54px; }
+    .main-column { min-width:0; }
+    .section { margin:0 0 38px; scroll-margin-top:20px; }
+    .section-head { padding-bottom:14px; margin-bottom:18px; border-bottom:1px solid var(--artifact-ink); }
+    .section-kicker { margin-bottom:8px; }
+    h2 { margin:0; font-family:var(--artifact-serif); font-size:clamp(29px, 4vw, 42px); font-weight:500; line-height:1.05; letter-spacing:-.045em; }
+    .section-intro { margin:8px 0 0; color:var(--artifact-muted); font-size:13px; }
+    .bio-copy { max-width:760px; color:var(--artifact-muted); font-size:14px; line-height:1.85; }
+    .bio-copy p { margin:0 0 14px; }
+    .bio-copy strong { color:var(--artifact-ink); }
+    .timeline { display:grid; gap:0; }
+    .role { display:grid; grid-template-columns:130px minmax(0,1fr); gap:20px; padding:18px 0; border-bottom:1px solid var(--artifact-rule); }
+    .role-date { color:var(--artifact-blue); font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    .role h3 { margin:0; font-family:var(--artifact-serif); font-size:21px; font-weight:500; line-height:1.15; }
+    .role-org { margin:4px 0 8px; color:var(--artifact-muted); font-size:11px; font-weight:750; letter-spacing:.06em; text-transform:uppercase; }
+    .role p, .role ul { margin:0; color:var(--artifact-muted); font-size:12px; line-height:1.7; }
+    .role ul { padding-left:17px; margin-top:7px; }
+    .skill-list { display:flex; flex-wrap:wrap; gap:8px; }
+    .skill { padding:7px 10px; background:var(--artifact-soft-orange); color:var(--artifact-ink); font-size:10px; font-weight:750; letter-spacing:.035em; }
+    .sidebar { display:flex; flex-direction:column; gap:22px; }
+    .side-block { padding:18px 0; border-top:1px solid var(--artifact-ink); }
+    .side-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:13px; }
+    .side-heading h2 { font-size:24px; }
+    .side-mark { color:var(--artifact-orange); font-family:var(--artifact-serif); font-size:20px; }
+    .side-copy { color:var(--artifact-muted); font-size:12px; line-height:1.75; }
+    .side-copy p { margin:0 0 10px; }
+    .side-copy strong { color:var(--artifact-ink); }
+    .credential { padding:12px 0; border-bottom:1px solid var(--artifact-rule); }
+    .credential:last-child { border-bottom:0; }
+    .credential strong { display:block; color:var(--artifact-ink); font-size:12px; }
+    .credential span { color:var(--artifact-muted); font-size:10px; }
+    .note { padding:15px; background:var(--artifact-soft-blue); color:var(--artifact-muted); font-size:11px; line-height:1.7; }
+    .note strong { color:var(--artifact-ink); }
+    .link-row { display:flex; flex-wrap:wrap; gap:15px; margin-top:14px; }
+    .text-link { color:var(--artifact-blue); font-size:10px; font-weight:800; letter-spacing:.06em; text-decoration:none; text-transform:uppercase; }
+    .text-link:hover { color:var(--artifact-orange); text-decoration:underline; }
+    footer { border-top:1px solid var(--artifact-ink); padding:24px 0 32px; color:var(--artifact-muted); font-size:11px; }
+    .footer-row { display:flex; justify-content:space-between; align-items:flex-start; gap:28px; }
+    .footer-title { margin:0 0 6px; color:var(--artifact-ink); font-family:var(--artifact-serif); font-size:17px; font-weight:600; }
+    .disclaimer { max-width:760px; margin:0; line-height:1.7; }
+    .footer-signoff { color:var(--artifact-orange); font-weight:750; white-space:nowrap; }
+    :focus-visible { outline:2px solid var(--artifact-orange); outline-offset:3px; }
+    @media (max-width: 850px) {
+      .lead { grid-template-columns:minmax(0, 1fr) minmax(220px, .75fr); gap:24px; padding:38px 28px; }
+      .layout { grid-template-columns:minmax(0, 1.35fr) minmax(220px, .8fr); gap:26px; }
+    }
+    @media (max-width: 640px) {
+      .site { width:min(100% - 32px, var(--artifact-width)); }
+      .masthead { padding:18px 0 15px; }
+      .brand-mark { width:44px; height:44px; }
+      .brand-copy strong { font-size:19px; }
+      .edition { max-width:105px; font-size:9px; }
+      .nav { align-items:flex-start; flex-direction:column; gap:5px; padding:10px 0; }
+      .nav-links { gap:14px; }
+      .nav a { font-size:9px; }
+      .nav-note { font-size:11px; }
+      .lead { grid-template-columns:1fr; gap:20px; min-height:auto; padding:34px 22px 22px; margin-top:21px; }
+      h1 { font-size:clamp(42px, 13vw, 62px); }
+      .lead-art { min-height:170px; }
+      .lead-art::before { width:190px; height:190px; }
+      .lead-art::after { width:140px; height:140px; }
+      .lead-stamp { width:88px; height:88px; font-size:24px; }
+      .layout { grid-template-columns:1fr; padding-top:28px; }
+      .role { grid-template-columns:1fr; gap:6px; }
+      .footer-row { flex-direction:column; gap:12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; } }
+    @media print {
+      @page { size: auto !important; }
+      body { margin:0; padding:0.4in 0.6in; background:var(--artifact-paper); color:var(--artifact-ink); print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .site { width:100%; max-width:100%; }
+      .nav, .hero-actions { display:none !important; }
+      .lead, .layout, footer { break-inside:avoid; }
+      .lead { min-height:0; }
+      .section, .side-block, .role { break-inside:avoid; }
+      *, *::before, *::after { animation:none !important; transition:none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="site">
+    <header class="site-header" id="home" data-glean-id="site-header">
+      <div class="masthead">
+        <a class="brand" href="./" aria-label="TSR At Dell, accueil">
+          <span class="brand-mark" aria-hidden="true">TSR</span>
+          <span class="brand-copy"><strong>TSR At Dell</strong><small>Steve Leherpeux · Bio</small></span>
+        </a>
+        <div class="edition">Infrastructure · Data Center · IA</div>
+      </div>
+      <nav class="nav" aria-label="Navigation principale">
+        <div class="nav-links">
+          <a href="./index.html">Accueil</a>
+          <a href="./bio.html">Un peu de moi...</a>
+        </div>
+        <span class="nav-note">Un carnet pour explorer la tech</span>
+      </nav>
+    </header>
+
+    <main>
+      <section class="lead" data-glean-id="bio-hero">
+        <div class="lead-copy">
+          <p class="eyebrow">CV · Bio professionnelle</p>
+          <h1>Steve<br>Leherpeux.</h1>
+          <p class="hero-copy">Spécialiste produit chez Dell Technologies, avec un parcours à la croisée de l’avant-vente, du conseil client et des infrastructures numériques. Depuis 2015, j’accompagne clients et partenaires autour des solutions Data Center &amp; Compute et de leurs projets de transformation.</p>
+          <div class="hero-actions">
+            <a class="hero-cta" href="https://www.linkedin.com/in/steveleherpeux/" target="_blank" rel="noopener noreferrer">Voir le profil LinkedIn <span aria-hidden="true">↗</span></a>
+            <a class="hero-cta" href="#parcours">Parcourir mon expérience <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <div class="lead-art" aria-label="Monogramme SL">
+          <span class="lead-orbit" aria-hidden="true"></span>
+          <span class="lead-stamp">SL</span>
+          <span class="lead-art-label">Technologies · Transmission</span>
+        </div>
+      </section>
+
+      <div class="ticker" aria-label="Domaines professionnels" data-glean-id="expertise-strip">
+        <span class="ticker-mark" aria-hidden="true"></span>
+        <span>Infrastructure</span><span aria-hidden="true">·</span><span>Data Center</span><span aria-hidden="true">·</span><span>HPC</span><span aria-hidden="true">·</span><span>Intelligence artificielle</span><span aria-hidden="true">·</span><span>Transformation numérique</span>
+      </div>
+
+      <div class="layout">
+        <div class="main-column">
+          <section class="section" id="bio" data-glean-id="bio-summary">
+            <div class="section-head">
+              <p class="section-kicker">À propos</p>
+              <h2>Relier les technologies aux usages</h2>
+            </div>
+            <div class="bio-copy">
+              <p>Mon fil conducteur : <strong>rendre les choix technologiques plus clairs et plus utiles</strong>. Au fil de mon parcours, j’ai travaillé dans le conseil, l’avant-vente et le développement commercial, en gardant un intérêt marqué pour les infrastructures et les technologies émergentes.</p>
+              <p>Chez Dell Technologies, mon expérience couvre les environnements serveurs, stockage, réseau, virtualisation et sauvegarde, ainsi que des domaines comme le HPC, l’IA, le Big Data et l’Edge. J’aime apprendre, partager et aider les équipes à mieux comprendre les solutions qu’elles présentent.</p>
+            </div>
+          </section>
+
+          <section class="section" id="parcours" data-glean-id="career-history">
+            <div class="section-head">
+              <p class="section-kicker">Expérience</p>
+              <h2>Un parcours entre technologie et conseil</h2>
+              <p class="section-intro">Repères professionnels issus de mon profil LinkedIn.</p>
+            </div>
+            <div class="timeline">
+              <article class="role" data-glean-id="role-dell-solutions">
+                <div class="role-date">Depuis 2015</div>
+                <div>
+                  <h3>Avant-vente infrastructure &amp; solutions</h3>
+                  <p class="role-org">Dell Technologies · Data Center &amp; Compute</p>
+                  <p>Conseil et accompagnement des clients et partenaires dans leurs choix technologiques et le dimensionnement d’infrastructures. Contribution à la mise en valeur des solutions, au partage de compétences et à la transformation numérique.</p>
+                  <ul>
+                    <li>Infrastructures : serveurs, stockage, réseau, virtualisation et sauvegarde.</li>
+                    <li>Domaines spécifiques : IA, HPC, Big Data et Edge.</li>
+                    <li>Animation de présentations et accompagnement des équipes et partenaires.</li>
+                  </ul>
+                </div>
+              </article>
+              <article class="role" data-glean-id="role-dell-sales">
+                <div class="role-date">2011–2015</div>
+                <div>
+                  <h3>Ingénieur commercial</h3>
+                  <p class="role-org">Dell · Région de Montpellier</p>
+                  <p>Développement commercial et conseil en solutions informatiques. Qualification et suivi des projets, plans de comptes, coordination des équipes commerciales et techniques, et gestion de la relation client et partenaire.</p>
+                </div>
+              </article>
+              <article class="role" data-glean-id="role-prodware">
+                <div class="role-date">2007–2010</div>
+                <div>
+                  <h3>Consultant avant-vente — solutions logicielles</h3>
+                  <p class="role-org">Prodware</p>
+                  <p>Analyse des besoins, démonstrations et réalisation de maquettes autour des solutions Sage, notamment en comptabilité, gestion et CRM.</p>
+                </div>
+              </article>
+              <article class="role" data-glean-id="role-web">
+                <div class="role-date">2006–2011</div>
+                <div>
+                  <h3>Webmaster &amp; développeur web</h3>
+                  <p class="role-org">Activités freelance et entrepreneuriales</p>
+                  <p>Création et conception de sites web, développement PHP et WordPress, thèmes, extensions et design graphique.</p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="section" id="expertises" data-glean-id="expertise-list">
+            <div class="section-head">
+              <p class="section-kicker">Domaines</p>
+              <h2>Expertises &amp; sujets d’intérêt</h2>
+            </div>
+            <div class="skill-list" aria-label="Domaines de compétence">
+              <span class="skill">Data Center &amp; Compute</span><span class="skill">Serveurs</span><span class="skill">Stockage</span><span class="skill">Réseau</span><span class="skill">Virtualisation</span><span class="skill">Sauvegarde</span><span class="skill">HPC</span><span class="skill">Intelligence artificielle</span><span class="skill">Big Data</span><span class="skill">Edge</span><span class="skill">Cloud</span><span class="skill">Solutions logicielles</span><span class="skill">Conseil avant-vente</span><span class="skill">Développement web</span>
+            </div>
+          </section>
+        </div>
+
+        <aside class="sidebar" aria-label="Formation et engagements">
+          <section class="side-block" id="formation" data-glean-id="education">
+            <div class="side-heading"><div><p class="section-kicker">Formation</p><h2>Les bases</h2></div><span class="side-mark" aria-hidden="true">✳</span></div>
+            <div class="side-copy">
+              <div class="credential"><strong>BTS Force de Vente</strong><span>CFA Interbancaire d’Île-de-France · 1998–2000 · Mention Bien</span></div>
+              <div class="credential"><strong>Autoformation en informatique &amp; programmation</strong><span>2006–2009 · PHP, bases de données, HTML/CSS, JavaScript/Ajax et graphisme</span></div>
+            </div>
+          </section>
+
+          <section class="side-block" id="certifications" data-glean-id="certifications">
+            <div class="side-heading"><div><p class="section-kicker">Certifications</p><h2>Repères techniques</h2></div><span class="side-mark" aria-hidden="true">✳</span></div>
+            <div class="side-copy">
+              <div class="credential"><strong>Windows Server 2022 Foundation Level</strong><span>Microsoft · 2022</span></div>
+              <div class="credential"><strong>Fundamentals of Deep Learning for Computer Vision</strong><span>NVIDIA · 2018</span></div>
+              <div class="credential"><strong>VMware VTSP</strong><span>VMware · 2016</span></div>
+              <div class="credential"><strong>Nutanix Platform Sales Representative</strong><span>Nutanix · 2015</span></div>
+            </div>
+          </section>
+
+          <section class="side-block" id="engagement" data-glean-id="community">
+            <div class="side-heading"><div><p class="section-kicker">Engagement</p><h2>Transmettre</h2></div><span class="side-mark" aria-hidden="true">✳</span></div>
+            <div class="side-copy">
+              <p>J’ai également contribué à des actions de coaching et d’accompagnement vers l’emploi, notamment autour des CV, de la recherche d’emploi et de la vie en entreprise, avec FACE Hérault et le programme numérique UP TO.</p>
+              <p><strong>Langues :</strong> français et anglais.<br><strong>À côté :</strong> windsurf, nature, voyages, sport et technologies émergentes.</p>
+            </div>
+          </section>
+
+          <div class="note" data-glean-id="profile-note"><strong>À noter :</strong> cette bio est une synthèse du profil LinkedIn public disponible. Le CV mentionné dans la demande n’était pas joint; les dates et éléments non visibles sur le profil ne sont donc pas ajoutés.</div>
+          <div class="link-row">
+            <a class="text-link" href="https://www.linkedin.com/in/steveleherpeux/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+            <a class="text-link" href="./">Retour à l’accueil ↗</a>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <footer data-glean-id="footer">
+      <div class="footer-row">
+        <div>
+          <p class="footer-title">TSR At Dell / Steve Leherpeux</p>
+          <p class="disclaimer">Cette page présente un parcours professionnel à titre personnel. Elle ne constitue pas une communication officielle, une recommandation ou une prise de position de Dell Technologies. Dell, ses marques et ses produits sont la propriété de leurs détenteurs respectifs.</p>
+        </div>
+        <span class="footer-signoff">Fait avec curiosité &amp; une touche d’orange.</span>
+      </div>
+    </footer>
+  </div>
+  <script>
+    if (window.GleanBridge && window.GleanBridge.postMessage && window.GleanBridge.onMessage) {
+      window.GleanBridge.postMessage({ actionId: 'export-pdf', type: 'glean-add-menu', metadata: { label: 'Export as PDF', icon: 'export' } });
+      window.GleanBridge.onMessage('action', function (data) {
+        if (data.actionId === 'export-pdf') window.print();
+      });
+    }
+    function prepareChartsForPrint() {
+      document.querySelectorAll('[_echarts_instance_]').forEach(function (el) {
+        if (!window.echarts) return;
+        var chart = window.echarts.getInstanceByDom(el);
+        if (!chart) return;
+        var img = new Image();
+        img.src = chart.getDataURL({ type: 'png', pixelRatio: 2 });
+        img.className = 'print-chart-img';
+        img.style.cssText = 'width:100%;height:100%;object-fit:contain;position:absolute;top:0;left:0;z-index:10;';
+        el.dataset.prevPosition = el.style.position;
+        el.style.position = 'relative';
+        el.appendChild(img);
+      });
+    }
+    function cleanUpAfterPrint() {
+      document.querySelectorAll('[_echarts_instance_]').forEach(function (el) {
+        var img = el.querySelector('.print-chart-img');
+        if (!img) return;
+        img.remove();
+        el.style.position = el.dataset.prevPosition || '';
+        delete el.dataset.prevPosition;
+      });
+    }
+    window.addEventListener('beforeprint', prepareChartsForPrint);
+    window.addEventListener('afterprint', cleanUpAfterPrint);
+  </script>
+</body>
+</html>
