@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="fr" data-type="software" data-radius="soft" data-motion="on">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="glean-artifact-type" content="web_design">
+<meta name="glean-artifact-type" content="visual_content">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="tech">
+<title>AI Factory multi-GPU — architecture et workflows</title>
+<meta name="description" content="Architecture de principe d'une AI Factory multi-GPU : GPUaaS, LLMaaS et IA sur les données, sur des pools AMD Instinct et NVIDIA qualifiés, avec un point d'entrée, une gouvernance et un routage communs.">
+<meta property="og:title" content="AI Factory multi-GPU — architecture et workflows">
+<meta property="og:description" content="Un service d'IA, plusieurs piles GPU : plan de contrôle commun, pools AMD et NVIDIA qualifiés, workflows LLMaaS, GPUaaS et RAG, routage.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#07121D">
+<style>
+:root{
+  --artifact-paper:#F4F7FA; --artifact-surface:#FFFFFF; --artifact-ink:#0D1620; --artifact-muted:#526070;
+  --artifact-rule:#DAE1E8; --artifact-rule-strong:#9AA7B4;
+  --artifact-accent:#0076CE; --artifact-accent-ink:#005A9E; --artifact-accent-tint:#E4EFFA; --artifact-on-accent:#FFFFFF;
+  --artifact-amd:#C9352B; --artifact-nv:#558A00; --artifact-warn:#B0500A;
+  --artifact-band:#07121D; --artifact-band-2:#0D1B29; --artifact-band-ink:#EAF1F7; --artifact-band-muted:#9EB1C3;
+  --artifact-band-rule:#20344A; --artifact-band-rule-strong:#4A6580; --artifact-band-accent:#41A3EC; --artifact-band-accent-ink:#8DC9F4;
+  --artifact-band-on-accent:#03101B; --artifact-band-amd:#F06A5F; --artifact-band-nv:#8FCC2E;
+  --artifact-shadow:0 1px 2px rgba(13,22,32,.05),0 10px 28px rgba(13,22,32,.08);
+  --f-display:"Segoe UI Variable Display","Inter Display","Inter","SF Pro Display","Helvetica Neue",Arial,sans-serif;
+  --f-text:"Segoe UI Variable Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-mono:"Cascadia Code","JetBrains Mono","SF Mono",Consolas,Menlo,"DejaVu Sans Mono",monospace;
+  --nav-h:60px; --wrap:1200px; --pad:clamp(20px,4vw,48px); --r-s:6px; --r-m:10px; --r-l:16px;
+}
+html[data-theme='dark']{
+  --artifact-paper:#0C1116; --artifact-surface:#131A22; --artifact-ink:#E7ECF1; --artifact-muted:#9DAAB7;
+  --artifact-rule:#26303B; --artifact-rule-strong:#56636F;
+  --artifact-accent:#3D9EE8; --artifact-accent-ink:#7DBDF0; --artifact-accent-tint:#0F2639; --artifact-on-accent:#06121E;
+  --artifact-amd:#F06A5F; --artifact-nv:#8FCC2E; --artifact-warn:#F0A45A;
+  --artifact-band:#050B12; --artifact-band-2:#0B1621;
+  --artifact-shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);
+}
+.band{
+  --artifact-paper:var(--artifact-band); --artifact-surface:var(--artifact-band-2); --artifact-ink:var(--artifact-band-ink);
+  --artifact-muted:var(--artifact-band-muted); --artifact-rule:var(--artifact-band-rule); --artifact-rule-strong:var(--artifact-band-rule-strong);
+  --artifact-accent:var(--artifact-band-accent); --artifact-accent-ink:var(--artifact-band-accent-ink);
+  --artifact-accent-tint:color-mix(in srgb,var(--artifact-band-accent) 16%,var(--artifact-band));
+  --artifact-on-accent:var(--artifact-band-on-accent); --artifact-amd:var(--artifact-band-amd); --artifact-nv:var(--artifact-band-nv);
+  background:var(--artifact-paper); color:var(--artifact-ink);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;padding:0;border:0;background:var(--artifact-paper);color:var(--artifact-ink);font:16px/1.6 var(--f-text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit}
+.wrap{max-width:var(--wrap);margin-inline:auto;padding-inline:var(--pad)}
+.skip{position:fixed;left:12px;top:-80px;z-index:100;background:var(--artifact-accent);color:var(--artifact-on-accent);padding:12px 16px;border-radius:var(--r-s);font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+:focus-visible{outline:2px solid var(--artifact-accent);outline-offset:3px;border-radius:4px}
+.mono{font-family:var(--f-mono)}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto 0;height:var(--nav-h);z-index:50;border-bottom:1px solid var(--artifact-rule)}
+.nav-in{height:100%;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font:600 16px/1 var(--f-display);text-decoration:none;white-space:nowrap;min-height:44px}
+.brand-sub{color:var(--artifact-muted);font-weight:400}
+.mark{display:grid;grid-template-columns:repeat(2,7px);grid-template-rows:repeat(2,7px);gap:2px}
+.mark i{display:block;border-radius:2px;background:var(--artifact-accent)}
+.mark i:nth-child(1){grid-column:1/3}
+.mark i:nth-child(2){background:var(--artifact-amd)}
+.mark i:nth-child(3){background:var(--artifact-nv)}
+.nav-links{display:flex;gap:2px;margin-left:auto;align-items:center}
+.nav-links a{font-size:13px;color:var(--artifact-muted);text-decoration:none;padding:12px 7px;min-height:44px;display:flex;align-items:center;white-space:nowrap;
+  background:linear-gradient(var(--artifact-accent),var(--artifact-accent)) no-repeat 7px calc(100% - 10px)/0 1.5px;transition:color .2s,background-size .25s}
+.nav-links a:hover,.nav-links a.is-current{color:var(--artifact-ink);background-size:calc(100% - 14px) 1.5px}
+.nav-pause{margin-left:10px;white-space:nowrap}
+.nav-btn{font:500 13px/1 var(--f-text);color:var(--artifact-ink);background:transparent;border:1px solid var(--artifact-rule-strong);border-radius:999px;padding:0 14px;min-height:36px;cursor:pointer;transition:transform .15s,border-color .2s,background-color .2s}
+.nav-btn:hover{border-color:var(--artifact-ink);transform:translateY(-1px)}
+.nav-btn:active{transform:translateY(1px) scale(.98)}
+.nav-btn[aria-pressed="true"]{background:var(--artifact-ink);color:var(--artifact-paper);border-color:var(--artifact-ink)}
+.nav-toggle{display:none}
+@media (max-width:1279px){
+  .nav-toggle{display:inline-flex;align-items:center;margin-left:auto;min-height:44px}
+  .nav-links{position:fixed;inset:var(--nav-h) 0 0 0;flex-direction:column;align-items:stretch;gap:0;padding:24px var(--pad);background:var(--artifact-paper);color:var(--artifact-ink);margin:0;
+    opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .2s,transform .2s,visibility 0s linear .2s;overflow:auto}
+  .nav.is-open .nav-links{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .2s}
+  .nav-links a{font:300 26px/1.2 var(--f-display);color:var(--artifact-ink);padding:14px 0;border-bottom:1px solid var(--artifact-rule);background:none}
+  .nav-pause{order:3}
+}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font:600 15px/1 var(--f-text);text-decoration:none;cursor:pointer;border:1px solid transparent;transition:transform .15s ease,background-color .2s,border-color .2s,color .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn-primary{background:var(--artifact-accent);color:var(--artifact-on-accent)}
+.btn-primary:hover{background:var(--artifact-accent-ink)}
+.btn-ghost{background:transparent;color:var(--artifact-ink);border-color:var(--artifact-rule-strong)}
+.btn-ghost:hover{border-color:var(--artifact-ink)}
+.btn .arr{transition:transform .2s}
+.btn:hover .arr{transform:translateX(3px)}
+.btn-s{min-height:44px;padding:0 18px;font-size:14px}
+.chip{font:500 13.5px/1.2 var(--f-text);min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--artifact-rule-strong);background:transparent;color:var(--artifact-ink);cursor:pointer;transition:transform .15s,background-color .2s,color .2s,border-color .2s}
+.chip:hover{transform:translateY(-1px);border-color:var(--artifact-ink)}
+.chip:active{transform:translateY(1px) scale(.98)}
+.chip[aria-pressed="true"]{background:var(--artifact-ink);color:var(--artifact-paper);border-color:var(--artifact-ink)}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.dot-amd{background:var(--artifact-amd)} .dot-nv{background:var(--artifact-nv)} .dot-acc{background:var(--artifact-accent)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:24px}
+.tools .spacer{flex:1}
+.status{font:500 13px/1.4 var(--f-mono);color:var(--artifact-muted);min-height:20px}
+.status b{color:var(--artifact-accent);font-weight:600}
+
+/* hero */
+.hero{min-height:100svh;padding:calc(var(--nav-h) + clamp(36px,7vh,80px)) 0 clamp(36px,6vh,64px);display:flex;flex-direction:column;justify-content:center;gap:clamp(32px,6vh,64px);overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center;width:100%}
+.eyebrow{font:500 12.5px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--artifact-accent);margin:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.eyebrow .num{color:var(--artifact-ink);border:1px solid var(--artifact-rule-strong);border-radius:999px;padding:3px 9px;letter-spacing:.04em}
+h1{font:300 clamp(42px,6.2vw,86px)/1.0 var(--f-display);letter-spacing:-.035em;margin:20px 0 22px}
+h1 strong{font-weight:600;display:inline-block}
+.lede{font-size:clamp(17px,1.4vw,19px);line-height:1.55;color:var(--artifact-muted);max-width:56ch;margin:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.hero-facts{display:flex;gap:clamp(20px,3vw,44px);margin:36px 0 0;padding:20px 0 0;border-top:1px solid var(--artifact-rule)}
+.hero-facts div{display:flex;align-items:baseline;gap:10px}
+.hero-facts dt{font:300 40px/1 var(--f-display);letter-spacing:-.02em}
+.hero-facts dd{margin:0;font-size:14px;color:var(--artifact-muted);max-width:14ch;line-height:1.35}
+.hero-visual{position:relative;height:clamp(360px,52vh,500px);border:1px solid var(--artifact-rule);border-radius:var(--r-l);background:var(--artifact-surface);color:var(--artifact-ink);overflow:hidden}
+.hero-visual canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.principles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--artifact-rule)}
+.principles article{padding:22px 28px 0 0}
+.principles article+article{padding-left:28px;border-left:1px solid var(--artifact-rule)}
+.principles h2{font:600 16px/1.3 var(--f-display);letter-spacing:0;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}
+.principles h2 span{font:500 12px/1 var(--f-mono);color:var(--artifact-accent)}
+.principles p{margin:0;font-size:14.5px;color:var(--artifact-muted)}
+[data-enter] [data-e]{animation:enter .6s cubic-bezier(.2,.7,.2,1) both}
+[data-enter] [data-e]:nth-child(2){animation-delay:.07s}
+[data-enter] [data-e]:nth-child(3){animation-delay:.14s}
+[data-enter] [data-e]:nth-child(4){animation-delay:.21s}
+[data-enter] [data-e]:nth-child(5){animation-delay:.28s}
+[data-enter] .hero-visual[data-e]{animation-delay:.18s}
+[data-enter] .principles[data-e]{animation-delay:.34s}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* sections */
+main>section.sec{position:relative;min-height:100svh;padding:calc(var(--nav-h) + clamp(40px,7vh,80px)) 0 clamp(56px,9vh,96px);display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--artifact-rule)}
+main>section.alt{background:var(--artifact-surface);color:var(--artifact-ink)}
+main>section.band{border-top-color:var(--artifact-band)}
+.sec-head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 64px;align-items:end;margin-bottom:clamp(28px,5vh,52px)}
+h2{font:300 clamp(34px,4.3vw,58px)/1.04 var(--f-display);letter-spacing:-.028em;margin:16px 0 0}
+h2 strong{font-weight:600}
+.intro{color:var(--artifact-muted);font-size:17px;line-height:1.6;margin:0;max-width:58ch}
+.intro em{font-style:normal;color:var(--artifact-ink);font-weight:600}
+h3.sub{font:600 13px/1.3 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--artifact-muted);margin:0 0 14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px 48px;margin-top:clamp(32px,5vh,48px)}
+.cols ul,.plain{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cols li,.plain li{font-size:15px;line-height:1.55;color:var(--artifact-muted);padding-top:12px;border-top:1px solid var(--artifact-rule)}
+.cols li strong,.plain li strong{color:var(--artifact-ink);font-weight:600}
+.note{font-size:13.5px;color:var(--artifact-muted);margin:20px 0 0;max-width:80ch}
+.keypoint{margin-top:clamp(28px,4vh,40px);display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;padding:20px 24px;border-radius:var(--r-m);background:var(--artifact-accent-tint);color:var(--artifact-ink)}
+.keypoint b{font:600 12px/1.6 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--artifact-accent-ink);white-space:nowrap;padding-top:2px}
+.keypoint p{margin:0;font-size:16px;line-height:1.55}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font:500 12px/1.4 var(--f-mono);color:var(--artifact-muted);margin:0 0 14px;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:8px}
+.lg{display:inline-block;width:22px;height:0;border-top:1.5px solid var(--artifact-rule-strong)}
+.lg-dash{border-top-style:dashed}
+.lg-acc{border-top:2px solid var(--artifact-accent)}
+.lg-box{width:16px;height:12px;border-radius:3px;border:1px solid var(--artifact-rule-strong)}
+
+/* flow diagrams */
+.flow{position:relative}
+.flow-canvas{position:absolute;inset:0;pointer-events:none;z-index:1}
+.nd{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:58px;padding:10px 14px;border-radius:var(--r-s);
+  background:var(--artifact-surface);color:var(--artifact-ink);border:1px solid var(--artifact-rule-strong);text-align:center;transition:border-color .2s,background-color .2s,transform .2s,box-shadow .2s}
+.nd b{font:600 14.5px/1.25 var(--f-text)}
+.nd span{font:400 12px/1.35 var(--f-mono);color:var(--artifact-muted)}
+.nd .in{display:none;font:600 10.5px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--artifact-accent)}
+.nd.is-focal{border-color:var(--artifact-accent);background:var(--artifact-accent-tint)}
+.nd.is-soft{border-style:solid;border-color:var(--artifact-rule)}
+.nd.is-dash{border-style:dashed}
+.nd.is-amd{box-shadow:inset 0 3px 0 var(--artifact-amd)}
+.nd.is-nv{box-shadow:inset 0 3px 0 var(--artifact-nv)}
+button.nd{font:inherit;cursor:pointer;width:100%}
+.nd.is-hl,.nd.is-on{border-color:var(--artifact-accent);transform:translateY(-2px);box-shadow:var(--artifact-shadow)}
+.nd.is-amd.is-hl,.nd.is-amd.is-on{box-shadow:inset 0 3px 0 var(--artifact-amd),var(--artifact-shadow)}
+.nd.is-nv.is-hl,.nd.is-nv.is-on{box-shadow:inset 0 3px 0 var(--artifact-nv),var(--artifact-shadow)}
+.nd.is-on{background:var(--artifact-accent-tint)}
+.nd.is-visited{border-color:var(--artifact-accent)}
+.zone{position:relative;border:1px dashed var(--artifact-rule-strong);border-radius:var(--r-m);padding:34px 16px 16px}
+.zone>.zl{position:absolute;top:10px;left:16px;font:600 11px/1 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--artifact-muted);z-index:2}
+.zone.is-solid{border-style:solid;border-color:var(--artifact-rule)}
+
+/* 01 overview */
+.ov-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(28px,4vw,56px);align-items:start}
+.ov{display:grid;gap:44px;padding-bottom:4px}
+.ov .r1{display:flex;justify-content:center}.ov .r1 .nd{width:min(300px,62%)}
+.ov .ctl{display:grid;gap:44px}
+.ov .r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.ov .r4{display:flex;justify-content:center}.ov .r4 .nd{width:48%}
+.ov .exe{display:grid;gap:36px}
+.ov .r5{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}
+.ov .r6{display:flex;justify-content:center}.ov .r6 .nd{width:68%}
+.ov .r7 .nd{border-style:dashed}
+.ov-list h3.sub{margin-top:0}
+.ov-list .grp+.grp{margin-top:28px}
+.ov-list li{cursor:default;transition:color .2s,border-color .2s}
+.ov-list li.is-hl{color:var(--artifact-ink);border-top-color:var(--artifact-accent)}
+@media (max-width:719px){
+  .ov{gap:36px}.ov .ctl{gap:36px}
+  .ov .r3{gap:10px}.ov .r5{gap:16px}
+
+  .ov .r4 .nd,.ov .r6 .nd,.ov .r1 .nd{width:80%}
+  .ov .r5{gap:16px}
+}
+
+/* matrices (02, 03, 07) */
+.mx{display:grid;gap:10px}
+.mx-head,.mx-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.mx-head{font:600 11.5px/1.3 var(--f-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--artifact-muted);padding-bottom:6px}
+.mx-head>*{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.mx-row{position:relative;transition:opacity .25s}
+.mx-row>.nd{min-height:56px}
+.mx-row:not(.mx-wide)>.nd:nth-child(1)::after,.mx-row>.nd:nth-child(3)::before{content:"";position:absolute;top:50%;width:22px;border-top:1px dashed var(--artifact-rule-strong)}
+.mx-row:not(.mx-wide)>.nd:nth-child(1)::after{right:-23px}
+.mx-row>.nd:nth-child(3)::before{left:-23px}
+.mx-row .nd.is-empty{border-style:dashed;background:transparent;color:var(--artifact-muted)}
+.mx-row .nd.is-empty b{color:var(--artifact-muted);font-weight:500}
+.mx-row .nd.is-role{background:transparent;border-color:transparent}
+.mx-row .nd.is-role b{font:600 15px/1.25 var(--f-display)}
+.mx-row:hover>.nd:not(.is-empty){border-color:var(--artifact-accent)}
+.mx-row.is-dim{opacity:.28}
+.mx-wide{grid-template-columns:1fr}
+.mx-wide>.nd{min-height:52px}
+.mx-common>.nd{border-color:var(--artifact-accent);background:var(--artifact-accent-tint)}
+.mx-zone{margin-top:14px}
+.tag{display:inline-flex;align-items:center;gap:6px;font:600 10.5px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:4px;background:var(--artifact-accent-tint);color:var(--artifact-accent-ink);margin:2px auto 0}
+.nd.st-rec{border-color:var(--artifact-accent);border-width:1.5px}
+.nd.st-alt{border-style:solid}
+.nd.st-none{border-style:dashed;background:transparent;color:var(--artifact-muted)}
+.nd.st-none b{color:var(--artifact-muted);font-weight:500}
+@media (max-width:719px){
+  .mx-head{display:none}
+  .mx-row{grid-template-columns:1fr 1fr;gap:8px;padding-top:12px;border-top:1px solid var(--artifact-rule)}
+  .mx-row:not(.mx-wide)>.nd:nth-child(2){grid-column:1/-1;grid-row:1;background:transparent;border-color:transparent;padding:0;text-align:left;min-height:0;box-shadow:none}
+  .mx-row:not(.mx-wide)>.nd:nth-child(2) b{font-size:16px}
+  .mx-row:not(.mx-wide)>.nd:nth-child(1)::after,.mx-row>.nd:nth-child(3)::before{display:none}
+  .mx-row:not(.mx-wide)>.nd:nth-child(1)::before,.mx-row>.nd:nth-child(3)::after{display:block;font:600 10px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--artifact-muted);margin-bottom:4px}
+  .mx-row:not(.mx-wide)>.nd:nth-child(1)::before{content:"AMD"}
+  .mx-row>.nd:nth-child(3)::after{content:"NVIDIA";order:-1}
+  .mx-row:not(.mx-wide)>.nd:nth-child(1),.mx-row>.nd:nth-child(3){text-align:left;padding:10px 12px}
+  .mx-row.mx-wide{grid-template-columns:1fr;border-top:0;padding-top:0}
+  .mx-wide{grid-template-columns:1fr}
+  .mx-wide>.nd{text-align:left}
+}
+
+/* 04 sequence */
+.seq-grid{display:grid;grid-template-columns:minmax(0,7.4fr) minmax(0,4.6fr);gap:clamp(28px,4vw,56px);align-items:start}
+.seq{--cols:6;position:relative}
+.seq-actors,.seq-msg{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:12px}
+.seq-actors .nd{min-height:56px;padding:8px 6px}
+.seq-actors .nd b{font-size:13.5px}
+.seq-actors .nd span{font-size:11px}
+.seq-body{position:relative;padding:8px 0 4px}
+.seq-life{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:12px;pointer-events:none}
+.seq-life i{justify-self:center;width:0;border-left:1px dashed var(--artifact-rule-strong);height:100%}
+.seq-msg{position:relative;height:42px;align-items:end;cursor:pointer}
+.seq-msg .arrow{position:relative;grid-row:1;height:22px;margin:0 calc(50% / var(--cols)) 0;display:flex;align-items:flex-start;justify-content:center;border-bottom:1.5px solid var(--artifact-rule-strong);transition:border-color .2s}
+.seq-msg .arrow::after{content:"";position:absolute;bottom:-5.5px;right:-2px;border:5px solid transparent;border-left:7px solid var(--artifact-rule-strong);border-right:0;transition:border-color .2s}
+.seq-msg.rtl .arrow::after{right:auto;left:-2px;border-left:0;border-right:7px solid var(--artifact-rule-strong)}
+.seq-msg.dash .arrow{border-bottom-style:dashed}
+.seq-msg.acc .arrow{border-bottom:2px solid var(--artifact-accent)}
+.seq-msg.acc .arrow::after{border-left-color:var(--artifact-accent)}
+.seq-msg .lbl{font:600 10.5px/1 var(--f-mono);letter-spacing:.06em;color:var(--artifact-muted);background:var(--artifact-paper);padding:2px 6px;border-radius:3px;transform:translateY(-1px);white-space:nowrap;display:flex;gap:6px;align-items:center}
+section.alt .seq-msg .lbl{background:var(--artifact-surface)}
+.seq-msg .n{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--artifact-rule-strong);font-size:9.5px;color:var(--artifact-ink)}
+.seq-msg .pkt{position:absolute;bottom:-5px;left:0;width:9px;height:9px;border-radius:50%;background:var(--artifact-accent);opacity:0}
+.seq-msg.is-on .arrow{border-bottom-color:var(--artifact-accent)}
+.seq-msg.is-on .arrow::after{border-left-color:var(--artifact-accent)}
+.seq-msg.rtl.is-on .arrow::after{border-left-color:transparent;border-right-color:var(--artifact-accent)}
+.seq-msg.is-on .lbl{color:var(--artifact-accent-ink)}
+.seq-msg.is-on .n{background:var(--artifact-accent);border-color:var(--artifact-accent);color:var(--artifact-on-accent)}
+.seq-msg.is-cur .pkt{animation:pkt .9s cubic-bezier(.4,0,.2,1) forwards}
+.seq-msg.rtl.is-cur .pkt{animation-name:pkt-r}
+@keyframes pkt{0%{left:0;opacity:1}90%{opacity:1}100%{left:calc(100% - 9px);opacity:0}}
+@keyframes pkt-r{0%{left:calc(100% - 9px);opacity:1}90%{opacity:1}100%{left:0;opacity:0}}
+.seq-msg.is-stop .arrow{border-bottom-color:var(--artifact-warn)}
+.seq-msg.is-stop .lbl{color:var(--artifact-warn)}
+.seq-msg.is-muted{opacity:.3}
+.seq-mob{display:none}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:30px 1fr;gap:12px;padding:10px 12px;border-radius:var(--r-s);cursor:pointer;transition:background-color .2s,color .2s}
+.steps li:hover{background:color-mix(in srgb,var(--artifact-accent) 7%,transparent)}
+.steps .k{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--artifact-rule-strong);font:600 11px/1 var(--f-mono);color:var(--artifact-ink);transition:background-color .2s,border-color .2s,color .2s}
+.steps h3,.steps h4{margin:2px 0 2px;font:600 15px/1.3 var(--f-text)}
+.steps p{margin:0;font-size:14px;line-height:1.5;color:var(--artifact-muted)}
+.steps li.is-on{background:var(--artifact-accent-tint);color:var(--artifact-ink)}
+.steps li.is-on .k{background:var(--artifact-accent);border-color:var(--artifact-accent);color:var(--artifact-on-accent)}
+.steps li.is-done .k{border-color:var(--artifact-accent);color:var(--artifact-accent-ink)}
+.steps li.is-stop{background:color-mix(in srgb,var(--artifact-warn) 13%,var(--artifact-paper));color:var(--artifact-ink)}
+.steps li.is-stop .k{background:var(--artifact-warn);border-color:var(--artifact-warn);color:var(--artifact-paper)}
+.steps.compact li{padding:8px 10px}
+@media (max-width:899px){.seq-grid{grid-template-columns:1fr}}
+@media (max-width:719px){
+  .seq-actors,.seq-body{display:none}
+  .seq-mob{display:block;font:500 13px/1.5 var(--f-mono);color:var(--artifact-muted);margin:0 0 6px;padding:12px 14px;border:1px solid var(--artifact-rule);border-radius:var(--r-s)}
+  .seq-mob b{color:var(--artifact-accent-ink)}
+}
+
+/* 05 states, 06 rag */
+.two{display:grid;grid-template-columns:minmax(0,6.6fr) minmax(0,5.4fr);gap:clamp(28px,4vw,56px);align-items:start}
+.st{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,.8fr);grid-auto-rows:minmax(58px,auto);gap:46px clamp(36px,6vw,100px)}
+.st .nd{min-height:58px}
+.rag{display:grid;gap:22px;padding-bottom:34px}
+.rag .lane{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px}
+.rag .gap{height:70px}
+.rag .q{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rag-steps{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+@media (max-width:899px){.two{grid-template-columns:1fr}}
+@media (max-width:719px){
+  .st{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 12px}
+  .st .nd{padding:8px 6px}.st .nd b{font-size:13px}.st .nd span{font-size:10.5px}
+  .rag{grid-template-columns:1fr 1fr;gap:14px;padding-bottom:6px}
+  .rag .gap{display:none}
+  .rag .lane,.rag .q{grid-template-columns:1fr;gap:30px}
+  .rag .nd{padding:8px 8px}.rag .nd b{font-size:13px}.rag .nd span{font-size:10.5px}
+  .rag-steps{grid-template-columns:1fr}
+}
+
+/* 07 reasons */
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px 48px;margin-top:clamp(32px,5vh,48px)}
+
+/* 08a simulator */
+.sim{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.85fr);gap:18px;align-items:stretch}
+.sim .zone{display:flex;flex-direction:column;gap:10px}
+.ftab{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,.8fr));gap:6px 8px;align-items:center}
+.ftab .h{font:600 10.5px/1.2 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--artifact-muted);text-align:center}
+.ftab .f b{display:block;font:600 14px/1.25 var(--f-text)}
+.ftab .f span{font:400 11.5px/1.3 var(--f-mono);color:var(--artifact-muted)}
+.tg{min-height:44px;border-radius:var(--r-s);border:1px solid var(--artifact-rule-strong);background:transparent;color:var(--artifact-ink);font:600 13px/1 var(--f-mono);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .15s,background-color .2s,border-color .2s,color .2s}
+.tg:hover{transform:translateY(-1px);border-color:var(--artifact-ink)}
+.tg:active{transform:translateY(1px) scale(.98)}
+.tg[aria-pressed="true"]{background:var(--artifact-accent-tint);border-color:var(--artifact-accent);color:var(--artifact-accent-ink)}
+.tg[aria-pressed="false"]{border-style:dashed;color:var(--artifact-warn)}
+.tg.span2{grid-column:2/4}
+.crit{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.crit li{padding:12px 14px;border:1px solid var(--artifact-rule-strong);border-radius:var(--r-s);font:500 14px/1.3 var(--f-text);background:var(--artifact-surface);color:var(--artifact-ink);transition:opacity .25s,border-color .2s}
+.sim.no-score .crit li{opacity:.35}
+.dec{display:grid;gap:10px}
+.dec .nd{transition:opacity .25s,border-color .2s,background-color .2s,transform .2s}
+.dec .nd.is-off{opacity:.3}
+.sim-out{margin-top:16px;padding:16px 20px;border-radius:var(--r-m);border:1px solid var(--artifact-accent);background:var(--artifact-accent-tint);color:var(--artifact-ink);font-size:15.5px;line-height:1.5;min-height:58px}
+.sim-out b{font-weight:600}
+.sim-out.is-warn{border-color:var(--artifact-warn);background:color-mix(in srgb,var(--artifact-warn) 12%,var(--artifact-paper))}
+@media (max-width:1023px){.sim{grid-template-columns:1fr 1fr}.sim .zone:first-child{grid-column:1/-1}}
+@media (max-width:719px){.sim{grid-template-columns:1fr}}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border-top:1px solid var(--artifact-ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font:600 11.5px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--artifact-muted);text-align:left;padding:14px 16px 12px 0;border-bottom:1px solid var(--artifact-rule-strong)}
+td{padding:16px 16px 16px 0;border-bottom:1px solid var(--artifact-rule);vertical-align:top;color:var(--artifact-muted);line-height:1.5}
+td:first-child{color:var(--artifact-ink);font-weight:600;white-space:nowrap}
+tbody tr{transition:background-color .2s}
+tbody tr:hover{background:color-mix(in srgb,var(--artifact-accent) 6%,transparent)}
+@media (max-width:719px){
+  table,thead,tbody,tr,td{display:block}
+  thead{display:none}
+  tr{padding:14px 0;border-bottom:1px solid var(--artifact-rule)}
+  td{border:0;padding:3px 0}
+  td:first-child{white-space:normal;font-size:16px;margin-bottom:4px}
+  td[data-l]::before{content:attr(data-l);display:block;font:600 10.5px/1.6 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--artifact-muted)}
+}
+
+/* 08c tools */
+.layers{display:grid;gap:14px}
+.layer{display:grid;grid-template-columns:minmax(0,3.4fr) minmax(0,8.6fr);gap:22px;padding:18px 0;border-top:1px solid var(--artifact-rule)}
+.layer-h .k{font:600 12px/1 var(--f-mono);color:var(--artifact-accent)}
+.layer-h h3{font:600 19px/1.25 var(--f-display);margin:8px 0 6px}
+.layer-h p{margin:0;font-size:14px;color:var(--artifact-muted);line-height:1.5}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.tcard{padding:16px;border-radius:var(--r-m);border:1px solid var(--artifact-rule-strong);background:var(--artifact-surface);color:var(--artifact-ink);transition:transform .2s,border-color .2s,box-shadow .2s}
+.tcard:hover{transform:translateY(-2px);border-color:var(--artifact-accent);box-shadow:var(--artifact-shadow)}
+.tcard h4{margin:0 0 2px;font:600 15.5px/1.3 var(--f-text)}
+.tcard .s{font:400 12px/1.4 var(--f-mono);color:var(--artifact-muted);margin:0 0 10px}
+.tcard dl{margin:0;display:grid;gap:8px}
+.tcard dt{font:600 10.5px/1.3 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--artifact-muted)}
+.tcard dd{margin:0;font-size:13.5px;line-height:1.45;color:var(--artifact-ink)}
+.tcard .eval{display:inline-block;margin-top:10px}
+.layer.pools .tcards{grid-template-columns:1fr 1fr}
+.layer.pools .tcard{border-style:dashed}
+@media (max-width:899px){.layer{grid-template-columns:1fr;gap:14px}}
+@media (max-width:519px){.layer.pools .tcards{grid-template-columns:1fr}}
+
+/* 08d zoom */
+.zm{display:grid;gap:30px}
+.zm .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+.zm .top .nd:first-child{grid-column:2}
+.zm .gw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:24px}
+.zm .gw .nd{grid-column:2}
+.zm .pools{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.zm .pool{display:grid;gap:28px}
+.zm .srv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.zm .srv .nd{min-height:50px;padding:6px}
+.zm .srv .nd b{font-size:13px}
+.zm .pool.is-down .nd{opacity:.35}
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px 20px;align-items:center;margin-bottom:26px;padding:16px 20px;border:1px solid var(--artifact-rule);border-radius:var(--r-m);background:var(--artifact-surface);color:var(--artifact-ink)}
+.ctrl label{font:600 12px/1.3 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--artifact-muted);display:block;margin-bottom:6px}
+.range{display:flex;align-items:center;gap:14px;font:600 14px/1 var(--f-mono)}
+.range .a{color:var(--artifact-amd)}.range .v{color:var(--artifact-nv)}
+input[type=range]{flex:1;accent-color:var(--artifact-accent);min-height:44px;cursor:pointer}
+.tally{font:500 13px/1.5 var(--f-mono);color:var(--artifact-muted);margin:16px 0 0}
+.tally b{color:var(--artifact-ink)}
+@media (max-width:719px){
+  .ctrl{grid-template-columns:1fr}
+  .zm .top,.zm .gw{grid-template-columns:1fr}.zm .top .nd:first-child,.zm .gw .nd{grid-column:1}
+  .zm .pools{gap:14px}.zm .pool{gap:22px}
+  .zm .srv{gap:6px}.zm .srv .nd b{display:none}
+}
+
+/* 09 decisions */
+.decs{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.dcard{display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:20px;border-radius:var(--r-m);border:1px solid var(--artifact-rule-strong);background:var(--artifact-surface);color:var(--artifact-ink);transition:transform .2s,border-color .2s,box-shadow .2s}
+.dcard:hover{transform:translateY(-2px);box-shadow:var(--artifact-shadow)}
+.dcard h3{margin:0;font:600 18px/1.25 var(--f-display);display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.dcard h3 span{font:600 11px/1 var(--f-mono);color:var(--artifact-muted)}
+.dcard dl{margin:0;display:grid;gap:10px}
+.dcard dt{font:600 10.5px/1.3 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--artifact-muted)}
+.dcard dd{margin:2px 0 0;font-size:14.5px;line-height:1.5}
+.dcard .tg{justify-content:flex-start;padding:0 14px;border-style:solid}
+.dcard .tg[aria-pressed="false"]{color:var(--artifact-ink);border-style:solid}
+.dcard.is-ok{border-color:var(--artifact-accent)}
+.progress{display:flex;align-items:center;gap:16px;margin:0 0 22px}
+.progress .bar{flex:1;height:6px;border-radius:999px;background:var(--artifact-rule);overflow:hidden}
+.progress .bar i{display:block;height:100%;width:0;background:var(--artifact-accent);transition:width .35s}
+.progress .status{min-width:150px;text-align:right}
+
+/* footer */
+.foot{padding:56px 0 64px}
+.foot-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px 64px;align-items:end}
+.foot .big{font:300 clamp(30px,3.6vw,48px)/1.08 var(--f-display);letter-spacing:-.02em;margin:0}
+.foot .big strong{font-weight:600}
+.foot p{margin:0;font-size:14px;color:var(--artifact-muted);line-height:1.6}
+.foot-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:20px}
+.foot-links a{font-size:14px;color:var(--artifact-ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;background:linear-gradient(var(--artifact-accent),var(--artifact-accent)) no-repeat 0 calc(100% - 10px)/0 1.5px;transition:background-size .25s}
+.foot-links a:hover{background-size:100% 1.5px}
+@media (max-width:899px){
+  .hero-grid,.ov-grid,.sec-head,.foot-in{grid-template-columns:1fr}
+  .principles{grid-template-columns:1fr}
+  .principles article,.principles article+article{padding:16px 0 0;border-left:0}
+  .principles article+article{border-top:1px solid var(--artifact-rule);margin-top:16px}
+}
+@media (max-width:519px){
+  .hero-actions .btn{width:100%}
+  .hero-facts{flex-direction:column;gap:12px}
+  .hero-facts dd{max-width:none}
+  .keypoint{grid-template-columns:1fr;gap:6px}
+  .tools .chip{flex:1 1 auto}
+  .brand-sub{display:none}
+}
+
+/* paused / reduced */
+html.is-paused *,html.is-paused *::before,html.is-paused *::after{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+
+@media print{
+  @page{size:auto}
+  :root,html[data-theme='dark']{--artifact-paper:#fff;--artifact-surface:#fff;--artifact-ink:#111;--artifact-muted:#444;--artifact-rule:#ccc;--artifact-rule-strong:#888;--artifact-accent:#0076CE;--artifact-accent-ink:#005A9E;--artifact-accent-tint:#E4EFFA;--artifact-amd:#C9352B;--artifact-nv:#558A00}
+  .band{--artifact-paper:#fff;--artifact-surface:#fff;--artifact-ink:#111;--artifact-muted:#444;--artifact-rule:#ccc;--artifact-rule-strong:#888;--artifact-accent:#0076CE;--artifact-accent-ink:#005A9E;--artifact-accent-tint:#E4EFFA;--artifact-amd:#C9352B;--artifact-nv:#558A00}
+  body{margin:0;padding:.4in .6in;background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .wrap{max-width:100%!important;width:100%!important;padding:0}
+  .nav,.skip,.tools,.ctrl,.hero-actions,.progress,.nav-toggle{display:none!important}
+  .hero,main>section.sec{min-height:0!important;padding:28px 0!important;display:block;border:0}
+  .hero-visual{height:300px}
+  section{break-inside:auto;margin-bottom:20px!important}
+  .nd,.tcard,.dcard,.mx-row,.layer,table,tr,.keypoint{break-inside:avoid}
+  .mx-row.is-dim,.seq-msg.is-muted,.dec .nd.is-off,.crit li{opacity:1!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  button.tg,button.chip{display:none!important}
+  button.nd{display:flex!important}
+}
+</style>
+<style>@page { size: auto !important; }</style>
+</head>
+<body>
+<!-- tasteskill deal (manuel, kit absent) — kind: tech · palette: marque Dell (bleu #0076CE) + codes AMD rouge / NVIDIA vert · pairing: Segoe UI Variable Display / Text + Cascadia Code · hero: split texte + scène de routage (canvas) sur bande sombre · grounds: plats, une bande sombre (hero, 04, 08a) · effect: scène de routage du hero · moments: requête LLMaaS pas à pas (04), pondération entre pools (08d) · nav: nav-centre plein écran mobile · footer: footer-statement · buttons: pill · mark: blocs -->
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="nav band" id="nav" data-glean-id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="AI Factory multi-GPU, haut de page"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>AI Factory <span class="brand-sub">multi-GPU</span></a>
+    <button class="nav-btn nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks">Sommaire</button>
+    <nav class="nav-links" id="navLinks" aria-label="Sections">
+      <a href="#vue">Vue d'ensemble</a>
+      <a href="#materiel">Matériel</a>
+      <a href="#logiciel">Logiciel</a>
+      <a href="#llmaas">LLMaaS</a>
+      <a href="#gpuaas">GPUaaS</a>
+      <a href="#rag">IA &amp; données</a>
+      <a href="#cas">Cas d'usage</a>
+      <a href="#routage">Routage</a>
+      <a href="#qualifier">À qualifier</a>
+      <button class="nav-btn nav-pause" id="pauseAll" type="button" aria-pressed="false">Pause animations</button>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu">
+<section class="hero band" id="top" data-enter data-glean-id="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow" data-e>Dell AI Factory · architecture de principe</p>
+      <h1 id="hero-title" data-e data-glean-id="hero-title">Un service d'IA, <strong>plusieurs piles GPU.</strong></h1>
+      <p class="lede" data-e data-glean-id="hero-lede">Architecture de principe pour proposer GPUaaS, LLMaaS et IA appliquée aux données sur des ressources AMD et NVIDIA, avec un point d'entrée, une gouvernance et une exploitation communs.</p>
+      <div class="hero-actions" data-e>
+        <a class="btn btn-primary" href="#vue">Explorer l'architecture <span class="arr" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#llmaas">Suivre une requête LLM</a>
+      </div>
+      <dl class="hero-facts" data-e data-glean-id="hero-facts">
+        <div><dt>1</dt><dd>point d'entrée pour tous les tenants</dd></div>
+        <div><dt>2</dt><dd>pools GPU qualifiés, AMD et NVIDIA</dd></div>
+        <div><dt>9</dt><dd>étapes par requête d'inférence</dd></div>
+      </dl>
+    </div>
+    <div class="hero-visual" data-e data-visual data-glean-id="hero-visual">
+      <canvas id="heroCanvas" role="img" aria-label="Animation : des requêtes entrent par une API unique, passent par le plan de contrôle commun puis sont routées vers le pool GPU AMD ou le pool GPU NVIDIA."></canvas>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="principles" data-e data-glean-id="principles">
+      <article data-glean-id="principle-entry"><h2><span>A</span>Un seul point d'entrée</h2><p>Portail, API, identité, quotas et mesure d'usage sont communs à tous les services et à tous les tenants.</p></article>
+      <article data-glean-id="principle-pools"><h2><span>B</span>Des pools GPU distincts et qualifiés</h2><p>Chaque pile — pilotes, runtime, images de conteneur, modèles — est validée et exploitée séparément.</p></article>
+      <article data-glean-id="principle-routing"><h2><span>C</span>Un routage par compatibilité</h2><p>Une demande n'est placée que sur un pool qualifié pour le modèle ou l'image demandés, puis selon SLO, capacité et coût.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="sec" id="vue" style="--h:2" data-glean-id="sec-overview" aria-labelledby="h-vue">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">01</span>Architecture</p><h2 id="h-vue">Vue <strong>d'ensemble</strong></h2></div>
+      <p class="intro">Le plan de contrôle décide <em>qui</em> peut consommer <em>quoi</em> et <em>où</em> l'exécuter. Le plan d'exécution fournit la puissance GPU et l'accès aux données. La supervision couvre les deux.</p>
+    </div>
+    <div class="ov-grid">
+      <div>
+        <ul class="legend" aria-hidden="true"><li><i class="lg"></i>Flux principal</li><li><i class="lg lg-dash"></i>Retour, asynchrone ou exception</li><li><i class="lg lg-acc"></i>Décision de placement</li></ul>
+        <div class="flow ov" id="flowOv" data-glean-id="diagram-overview" role="group" aria-label="Schéma d'architecture : cliquez un bloc pour afficher son rôle">
+          <canvas class="flow-canvas" aria-hidden="true"></canvas>
+          <div class="r1"><button type="button" class="nd" data-node="users" aria-pressed="false"><b>Utilisateurs &amp; applications</b><span>GPUaaS · LLMaaS · IA</span></button></div>
+          <div class="zone ctl"><span class="zl">Plan de contrôle commun</span>
+            <div class="r3">
+              <button type="button" class="nd" data-node="identite" aria-pressed="false"><b>Identité &amp; tenants</b><span>SSO · RBAC · quotas</span></button>
+              <button type="button" class="nd" data-node="portail" aria-pressed="false"><b>Portail &amp; API</b><span>catalogue · self-service</span></button>
+              <button type="button" class="nd" data-node="registre" aria-pressed="false"><b>Registre de modèles</b><span>variantes par pile GPU</span></button>
+            </div>
+            <div class="r4"><button type="button" class="nd is-focal" data-node="routage" aria-pressed="false"><b>Routage &amp; ordonnancement</b><span>compatibilité · SLO · capacité</span></button></div>
+          </div>
+          <div class="zone exe"><span class="zl">Plan d'exécution — pools qualifiés</span>
+            <div class="r5">
+              <button type="button" class="nd is-amd" data-node="amd" aria-pressed="false"><b>Pool GPU AMD</b><span>pile ROCm · images qualifiées</span></button>
+              <button type="button" class="nd is-nv" data-node="nv" aria-pressed="false"><b>Pool GPU NVIDIA</b><span>pile CUDA · images qualifiées</span></button>
+            </div>
+            <div class="r6"><button type="button" class="nd is-soft" data-node="data" aria-pressed="false"><b>Données &amp; stockage partagés</b><span>fichiers · objets · accès par tenant</span></button></div>
+          </div>
+          <div class="r7"><button type="button" class="nd" data-node="ops" aria-pressed="false"><b>Supervision, sécurité &amp; FinOps</b><span>transverse : métriques GPU · journaux · usage facturé</span></button></div>
+        </div>
+      </div>
+      <div class="ov-list" data-glean-id="overview-details">
+        <div class="grp">
+          <h3 class="sub">Plan de contrôle commun</h3>
+          <ul class="plain">
+            <li data-for="portail"><strong>Portail &amp; API</strong> : catalogue de services (instances GPU, endpoints de modèles, applications IA) en self-service.</li>
+            <li data-for="identite"><strong>Identité &amp; tenants</strong> : authentification unique, rôles, isolation logique, quotas et priorités par client ou par équipe.</li>
+            <li data-for="registre"><strong>Registre de modèles</strong> : chaque modèle est publié avec les variantes qualifiées pour chaque pile GPU.</li>
+            <li data-for="routage"><strong>Routage &amp; ordonnancement</strong> : place la demande sur un pool compatible, puis équilibre selon SLO, file d'attente et capacité.</li>
+          </ul>
+        </div>
+        <div class="grp">
+          <h3 class="sub">Plan d'exécution</h3>
+          <ul class="plain">
+            <li data-for="amd nv"><strong>Pools AMD et NVIDIA</strong> séparés : pilotes, runtimes et images propres à chaque pile, cycle de mise à jour indépendant.</li>
+            <li data-for="data"><strong>Données partagées</strong> : jeux de données, artefacts de modèles et checkpoints accessibles selon les droits du tenant.</li>
+            <li data-for="users ops"><strong>Évolutivité</strong> : ajout d'un pool ou de nœuds sans modifier l'API exposée aux utilisateurs.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="keypoint" data-glean-id="kp-overview"><b>Point clé</b><p>L'abstraction se fait au niveau du service et de l'API, pas du matériel. Un même modèle peut être servi par les deux piles uniquement si une variante a été qualifiée sur chacune.</p></div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="sec alt" id="materiel" style="--h:2" data-glean-id="sec-hardware" aria-labelledby="h-mat">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">02</span>Matériel</p><h2 id="h-mat">Solutions matérielles Dell — <strong>AMD et NVIDIA</strong></h2></div>
+      <p class="intro">Chaque pool GPU du plan d'exécution repose sur une plateforme PowerEdge. Deux plateformes acceptent l'un ou l'autre fournisseur : le choix du GPU se fait à la commande, nœud par nœud, sur un même châssis.</p>
+    </div>
+    <div class="tools" role="group" aria-label="Filtrer les plateformes" data-filter="hw">
+      <button class="chip" type="button" data-f="all" aria-pressed="true">Toutes les plateformes</button>
+      <button class="chip" type="button" data-f="amd" aria-pressed="false"><i class="dot dot-amd"></i>Côté AMD Instinct</button>
+      <button class="chip" type="button" data-f="nv" aria-pressed="false"><i class="dot dot-nv"></i>Côté NVIDIA</button>
+      <button class="chip" type="button" data-f="both" aria-pressed="false"><i class="dot dot-acc"></i>Même châssis, AMD ou NVIDIA</button>
+    </div>
+    <div class="mx" id="mxHw" data-glean-id="matrix-hardware">
+      <div class="mx-head" aria-hidden="true"><span><i class="dot dot-amd"></i>AMD Instinct</span><span>Plateforme Dell PowerEdge</span><span><i class="dot dot-nv"></i>NVIDIA</span></div>
+      <div class="mx-row" data-t="amd nv both" data-glean-id="hw-xe9785"><div class="nd is-amd"><b>8 × Instinct MI355X</b><span>288 Go HBM3e · OAM</span></div><div class="nd is-focal"><b>PowerEdge XE9785 / XE9785L</b><span>8 GPU · air (XE9785) ou liquide (L)</span></div><div class="nd is-nv"><b>8 × HGX B300</b><span>SXM · NVLink</span></div></div>
+      <div class="mx-row" data-t="nv" data-glean-id="hw-xe9780"><div class="nd is-empty"><b>Non proposé</b><span>—</span></div><div class="nd"><b>PowerEdge XE9780 / XE9780L</b><span>8 GPU · CPU Intel Xeon 6</span></div><div class="nd is-nv"><b>8 × HGX B300 ou B200</b><span>SXM · NVLink</span></div></div>
+      <div class="mx-row" data-t="amd nv both" data-glean-id="hw-xe7745"><div class="nd is-amd"><b>Jusqu'à 8 × MI350P</b><span>PCIe · 144 Go HBM3e</span></div><div class="nd is-focal"><b>PowerEdge XE7745</b><span>4U PCIe dense · AMD EPYC</span></div><div class="nd is-nv"><b>RTX PRO 6000 · H200 NVL</b><span>+ H100 NVL, RTX PRO 4500, L40S, L4</span></div></div>
+      <div class="mx-row" data-t="amd nv" data-glean-id="hw-r7725"><div class="nd is-amd"><b>Jusqu'à 2 × MI350P</b><span>sur R7725</span></div><div class="nd"><b>PowerEdge R7725 / R770</b><span>2U · pilote et inférence légère</span></div><div class="nd is-nv"><b>NVIDIA RTX PRO</b><span>sur R7725 ou R770</span></div></div>
+      <div class="mx-row" data-t="nv" data-glean-id="hw-xe9712"><div class="nd is-empty"><b>Non proposé</b><span>—</span></div><div class="nd"><b>PowerEdge XE9712</b><span>rack intégré · échelle rack</span></div><div class="nd is-nv"><b>GB300 NVL72</b><span>72 GPU par rack · NVLink</span></div></div>
+      <div class="mx-row" data-t="amd nv" data-glean-id="hw-xe9680"><div class="nd is-amd"><b>8 × Instinct MI300X</b><span>192 Go HBM3</span></div><div class="nd is-soft"><b>PowerEdge XE9680</b><span>génération précédente · base installée</span></div><div class="nd is-nv"><b>8 × HGX H100 / H200</b><span>SXM · NVLink</span></div></div>
+      <div class="zone is-solid mx-zone" data-glean-id="hw-shared"><span class="zl">Infrastructure partagée</span>
+        <div class="mx">
+          <div class="mx-row" data-t="amd nv shared"><div class="nd is-amd"><b>PowerSwitch Z9864F + SONiC</b><span>NIC AMD Pollara 400 ou Broadcom</span></div><div class="nd is-role"><b>Réseau GPU (back-end)</b><span>Ethernet RoCE</span></div><div class="nd is-nv"><b>Spectrum-X · ConnectX-8</b><span>ou PowerSwitch + Dell SONiC</span></div></div>
+          <div class="mx-row mx-wide" data-t="amd nv shared"><div class="nd is-soft"><b>Stockage partagé : PowerScale F710</b><span>fichiers pour les deux pools · PowerStore en option bloc (Dell AI Factory with NVIDIA)</span></div></div>
+          <div class="mx-row mx-wide" data-t="amd nv shared"><div class="nd is-soft"><b>Gestion : nœuds PowerEdge + Dell Automation Platform</b><span>plan de contrôle Kubernetes · déploiement et cycle de vie par blueprints</span></div></div>
+        </div>
+      </div>
+    </div>
+    <ul class="legend" style="margin-top:14px" aria-hidden="true"><li><i class="lg lg-box" style="border-color:var(--artifact-accent);background:var(--artifact-accent-tint)"></i>Même plateforme, choix AMD ou NVIDIA</li><li><i class="lg lg-box" style="border-style:dashed"></i>Combinaison non proposée</li></ul>
+    <div class="cols">
+      <div data-glean-id="hw-usage"><h3 class="sub">Comment l'utiliser dans l'architecture</h3><ul>
+        <li><strong>Un pool = des nœuds homogènes</strong> : même plateforme, même GPU, même pile logicielle.</li>
+        <li><strong>XE9785 et XE7745</strong> permettent d'aligner pools AMD et NVIDIA sur un même modèle de serveur, donc mêmes outils d'administration, mêmes principes d'alimentation et de refroidissement.</li>
+        <li><strong>Par usage</strong> : 8 GPU SXM/OAM pour l'entraînement et la grande inférence, PCIe dense pour l'inférence d'entreprise, 2U pour les pilotes.</li>
+      </ul></div>
+      <div data-glean-id="hw-shared-notes"><h3 class="sub">Ce qui est partagé</h3><ul>
+        <li><strong>Stockage</strong> PowerScale commun aux deux pools pour les données, modèles et checkpoints.</li>
+        <li><strong>Gestion</strong> par des nœuds PowerEdge dédiés et Dell Automation Platform.</li>
+        <li><strong>Réseau GPU</strong> : Ethernet ouvert PowerSwitch possible pour les deux ; Spectrum-X en option côté NVIDIA.</li>
+      </ul></div>
+    </div>
+    <p class="note" data-glean-id="hw-note">Disponibilité, nombre de GPU et configurations validées varient selon la plateforme et la conception retenue ; à confirmer pour chaque configuration.</p>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="sec" id="logiciel" style="--h:2" data-glean-id="sec-software" aria-labelledby="h-log">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">03</span>Logiciel</p><h2 id="h-log">Piles logicielles <strong>AMD et NVIDIA</strong> comparées</h2></div>
+      <p class="intro">Les deux piles ont des fonctions équivalentes à chaque couche, mais pas les mêmes composants. Les couches communes — frameworks ouverts, Kubernetes, socle système — permettent d'exposer un service unique au-dessus de deux pools distincts.</p>
+    </div>
+    <div class="tools" role="group" aria-label="Filtrer les couches" data-filter="sw">
+      <button class="chip" type="button" data-f="all" aria-pressed="true">Toutes les couches</button>
+      <button class="chip" type="button" data-f="common" aria-pressed="false"><i class="dot dot-acc"></i>Couches communes</button>
+      <button class="chip" type="button" data-f="own" aria-pressed="false">Couches propres à chaque pile</button>
+    </div>
+    <div class="mx" id="mxSw" data-glean-id="matrix-software">
+      <div class="mx-head" aria-hidden="true"><span><i class="dot dot-amd"></i>AMD Instinct</span><span>Fonction</span><span><i class="dot dot-nv"></i>NVIDIA</span></div>
+      <div class="mx-row" data-t="own" data-glean-id="sw-suite"><div class="nd is-amd"><b>AMD Enterprise AI Suite</b><span>open source · sans frais de licence</span></div><div class="nd is-role"><b>Suite logicielle</b></div><div class="nd is-nv"><b>NVIDIA AI Enterprise</b><span>abonnement · option Dell Supported</span></div></div>
+      <div class="mx-row" data-t="own" data-glean-id="sw-microservices"><div class="nd is-amd"><b>AMD Inference Microservices</b><span>AIM : modèle + moteur optimisés</span></div><div class="nd is-role"><b>Microservices d'inférence</b></div><div class="nd is-nv"><b>NVIDIA NIM</b><span>modèle + moteur optimisés</span></div></div>
+      <div class="mx-row" data-t="own" data-glean-id="sw-dev"><div class="nd is-amd"><b>AMD AI Workbench</b><span>+ AMD Solution Blueprints</span></div><div class="nd is-role"><b>Développement &amp; blueprints</b></div><div class="nd is-nv"><b>NVIDIA NeMo</b><span>+ NVIDIA Blueprints</span></div></div>
+      <div class="mx-row" data-t="own" data-glean-id="sw-gpu-mgmt"><div class="nd is-amd"><b>AMD Resource Manager</b><span>allocation et partage des GPU</span></div><div class="nd is-role"><b>Gestion &amp; partage des GPU</b></div><div class="nd is-nv"><b>NVIDIA Run:ai</b><span>allocation dynamique des GPU</span></div></div>
+      <div class="mx-row mx-wide mx-common" data-t="common" data-glean-id="sw-frameworks"><div class="nd"><b>Frameworks ouverts</b><span>PyTorch · vLLM · DeepSpeed · LangChain — mêmes API, images distinctes par pile</span></div></div>
+      <div class="mx-row" data-t="own" data-glean-id="sw-operators"><div class="nd is-amd"><b>AMD GPU Operator</b><span>pilote, runtime, exposition GPU</span></div><div class="nd is-role"><b>Opérateurs Kubernetes</b></div><div class="nd is-nv"><b>NVIDIA GPU Operator</b><span>+ Network Operator</span></div></div>
+      <div class="mx-row mx-wide mx-common" data-t="common" data-glean-id="sw-orchestration"><div class="nd"><b>Orchestration commune</b><span>Kubernetes ou Red Hat OpenShift</span></div></div>
+      <div class="mx-row" data-t="own" data-glean-id="sw-compute"><div class="nd is-amd"><b>ROCm</b><span>HIP · RCCL · compilateurs · runtimes</span></div><div class="nd is-role"><b>Calcul &amp; bibliothèques</b></div><div class="nd is-nv"><b>CUDA · CUDA-X</b><span>NCCL · TensorRT · bibliothèques</span></div></div>
+      <div class="mx-row" data-t="own" data-glean-id="sw-driver"><div class="nd is-amd"><b>Pilote AMDGPU</b><span>SR-IOV · passthrough</span></div><div class="nd is-role"><b>Pilote &amp; partage matériel</b></div><div class="nd is-nv"><b>Pilote NVIDIA</b><span>vGPU · MIG</span></div></div>
+      <div class="mx-row mx-wide mx-common" data-t="common" data-glean-id="sw-os"><div class="nd"><b>Socle système</b><span>Ubuntu ou Red Hat · déploiement par Dell Automation Platform</span></div></div>
+    </div>
+    <ul class="legend" style="margin-top:14px" aria-hidden="true"><li><i class="lg lg-box" style="border-color:var(--artifact-accent);background:var(--artifact-accent-tint)"></i>Couche commune aux deux piles : c'est là que se joue la portabilité</li></ul>
+    <div class="cols">
+      <div data-glean-id="sw-implications"><h3 class="sub">Ce que la comparaison implique</h3><ul>
+        <li><strong>Équivalence fonctionnelle, pas binaire</strong> : une image construite pour CUDA ne s'exécute pas sur ROCm, et inversement. Le registre publie une variante par pile.</li>
+        <li><strong>Portabilité par les frameworks</strong> : une application écrite sur PyTorch ou vLLM se porte en général sans réécriture, mais chaque modèle reste à qualifier sur chaque pile.</li>
+        <li><strong>Cycle de vie séparé</strong> : pilotes, runtimes et opérateurs sont mis à jour par pool, selon leur propre matrice de compatibilité.</li>
+      </ul></div>
+      <div data-glean-id="sw-business"><h3 class="sub">Modèle économique et support</h3><ul>
+        <li><strong>AMD</strong> : pile ouverte, sans frais de licence logicielle.</li>
+        <li><strong>NVIDIA</strong> : NVIDIA AI Enterprise sous abonnement, disponible avec support Dell.</li>
+      </ul><p class="note">Le plan de contrôle commun (portail, routage, mesure) doit s'appuyer sur les couches communes pour rester indépendant des deux piles.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="sec band" id="llmaas" style="--h:2" data-glean-id="sec-llmaas" aria-labelledby="h-llm">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">04</span>Workflow LLMaaS</p><h2 id="h-llm">Une requête <strong>d'inférence</strong>, étape par étape</h2></div>
+      <p class="intro">L'utilisateur appelle un modèle par son nom via une API unique ; il ne choisit pas le GPU. Le routeur résout le modèle vers un endpoint qualifié.</p>
+    </div>
+    <div class="tools" role="group" aria-label="Contrôles de la simulation LLMaaS">
+      <button class="btn btn-primary btn-s" type="button" id="llmPlay">Lancer la requête <span class="arr" aria-hidden="true">→</span></button>
+      <button class="chip" type="button" id="llmDeny" aria-pressed="false">Scénario : quota dépassé</button>
+      <button class="chip" type="button" id="llmReset">Revenir au début</button>
+      <span class="spacer"></span>
+      <span class="status" id="llmStatus" aria-live="polite" data-skip-annotation>Cliquez une étape ou lancez la requête.</span>
+    </div>
+    <div class="seq-grid">
+      <div>
+        <ul class="legend" aria-hidden="true"><li><i class="lg"></i>Flux principal</li><li><i class="lg lg-dash"></i>Retour, asynchrone ou exception</li><li><i class="lg lg-acc"></i>Décision de placement</li></ul>
+        <p class="seq-mob" id="llmMob" data-skip-annotation><b>1</b> · Application → Passerelle · REQUÊTE API</p>
+        <div class="seq" id="seq" data-glean-id="diagram-llmaas">
+          <div class="seq-actors">
+            <div class="nd"><b>Application</b><span>client · agent</span></div>
+            <div class="nd"><b>Passerelle</b><span>API unique</span></div>
+            <div class="nd"><b>Identité</b><span>quotas tenant</span></div>
+            <div class="nd is-focal"><b>Routeur</b><span>choix du pool</span></div>
+            <div class="nd"><b>Inférence</b><span>AMD ou NVIDIA</span></div>
+            <div class="nd"><b>Mesure</b><span>usage · SLO</span></div>
+          </div>
+          <div class="seq-body">
+            <div class="seq-life" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="seq-msg" data-i="1" data-from="1" data-to="2"><div class="arrow" style="grid-column:1/3;margin-inline:calc((100% - 1 * 12px) / 2 / 2)"><span class="lbl"><span class="n">1</span>REQUÊTE API</span><i class="pkt"></i></div></div>
+          <div class="seq-msg" data-i="2" data-from="2" data-to="3"><div class="arrow" style="grid-column:2/4;margin-inline:calc((100% - 1 * 12px) / 2 / 2)"><span class="lbl"><span class="n">2</span>CONTRÔLE QUOTA</span><i class="pkt"></i></div></div>
+          <div class="seq-msg dash rtl" data-i="3" data-from="3" data-to="2"><div class="arrow" style="grid-column:2/4;margin-inline:calc((100% - 1 * 12px) / 2 / 2)"><span class="lbl"><span class="n">3</span>AUTORISÉ</span><i class="pkt"></i></div></div>
+          <div class="seq-msg" data-i="4" data-from="2" data-to="4"><div class="arrow" style="grid-column:2/5;margin-inline:calc((100% - 2 * 12px) / 3 / 2)"><span class="lbl"><span class="n">4</span>MODÈLE + SLO</span><i class="pkt"></i></div></div>
+          <div class="seq-msg acc" data-i="5" data-from="4" data-to="5"><div class="arrow" style="grid-column:4/6;margin-inline:calc((100% - 1 * 12px) / 2 / 2)"><span class="lbl"><span class="n">5</span>POOL QUALIFIÉ</span><i class="pkt"></i></div></div>
+          <div class="seq-msg dash rtl" data-i="6" data-from="5" data-to="2"><div class="arrow" style="grid-column:2/6;margin-inline:calc((100% - 3 * 12px) / 4 / 2)"><span class="lbl"><span class="n">6</span>TOKENS</span><i class="pkt"></i></div></div>
+          <div class="seq-msg dash rtl" data-i="7" data-from="2" data-to="1"><div class="arrow" style="grid-column:1/3;margin-inline:calc((100% - 1 * 12px) / 2 / 2)"><span class="lbl"><span class="n">7</span>RÉPONSE</span><i class="pkt"></i></div></div>
+          <div class="seq-msg dash" data-i="8" data-from="2" data-to="6"><div class="arrow" style="grid-column:2/7;margin-inline:calc((100% - 4 * 12px) / 5 / 2)"><span class="lbl"><span class="n">8</span>USAGE TENANT</span><i class="pkt"></i></div></div>
+          <div class="seq-msg dash" data-i="9" data-from="5" data-to="6"><div class="arrow" style="grid-column:5/7;margin-inline:calc((100% - 1 * 12px) / 2 / 2)"><span class="lbl"><span class="n">9</span>MÉTRIQUES GPU</span><i class="pkt"></i></div></div>
+          </div>
+        </div>
+      </div>
+      <ol class="steps compact" id="llmSteps" data-glean-id="llmaas-steps">
+        <li data-i="1"><span class="k">1</span><div><h3>Requête API</h3><p>L'application ou l'agent envoie le prompt, le nom du modèle et son jeton d'accès.</p></div></li>
+        <li data-i="2"><span class="k">2</span><div><h3>Contrôle d'identité et de quota</h3><p>La passerelle vérifie le tenant, les droits sur le modèle, le débit et le budget restant.</p></div></li>
+        <li data-i="3"><span class="k">3</span><div><h3>Autorisation</h3><p>En cas de refus, la requête s'arrête ici avec un message explicite (quota, droit, limite de débit).</p></div></li>
+        <li data-i="4"><span class="k">4</span><div><h3>Résolution du modèle</h3><p>Le routeur reçoit le modèle demandé et le niveau de service attendu (latence, priorité, localisation).</p></div></li>
+        <li data-i="5"><span class="k">5</span><div><h3>Choix du pool qualifié</h3><p>Seuls les endpoints AMD ou NVIDIA qualifiés pour ce modèle sont candidats ; le choix final tient compte de la charge, du SLO et du coût.</p></div></li>
+        <li data-i="6"><span class="k">6</span><div><h3>Inférence et retour</h3><p>Le serveur d'inférence génère la réponse, éventuellement en flux, et la renvoie à la passerelle.</p></div></li>
+        <li data-i="7"><span class="k">7</span><div><h3>Réponse à l'utilisateur</h3><p>Le format de réponse est identique quel que soit le pool utilisé.</p></div></li>
+        <li data-i="8"><span class="k">8</span><div><h3>Mesure de l'usage</h3><p>Tokens, durée et modèle sont imputés au tenant pour le reporting et la facturation.</p></div></li>
+        <li data-i="9"><span class="k">9</span><div><h3>Métriques d'exploitation</h3><p>Latence, saturation et santé des GPU alimentent la supervision et les décisions de routage suivantes.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="sec" id="gpuaas" style="--h:2" data-glean-id="sec-gpuaas" aria-labelledby="h-gpu">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">05</span>Workflow GPUaaS</p><h2 id="h-gpu">Cycle de vie d'une <strong>demande GPU</strong></h2></div>
+      <p class="intro">Ici l'utilisateur consomme directement de la capacité GPU : un job d'entraînement ou de fine-tuning, un notebook ou une réservation. Le point décisif est le placement sur un GPU compatible avec son image.</p>
+    </div>
+    <div class="tools" role="group" aria-label="Scénarios GPUaaS">
+      <button class="chip" type="button" data-scn="ok" aria-pressed="false">Job nominal</button>
+      <button class="chip" type="button" data-scn="preempt" aria-pressed="false">Préemption</button>
+      <button class="chip" type="button" data-scn="deny" aria-pressed="false">Quota dépassé</button>
+      <button class="chip" type="button" data-scn="fail" aria-pressed="false">Échec</button>
+      <span class="spacer"></span>
+      <span class="status" id="gpuStatus" aria-live="polite" data-skip-annotation>Choisissez un scénario pour suivre le job.</span>
+    </div>
+    <div class="two">
+      <div>
+        <ul class="legend" aria-hidden="true"><li><i class="lg"></i>Flux principal</li><li><i class="lg lg-dash"></i>Retour, asynchrone ou exception</li><li><i class="lg lg-acc"></i>Décision de placement</li></ul>
+        <div class="flow st" id="flowGpu" data-glean-id="diagram-gpuaas" role="img" aria-label="États d'un job GPU : soumission, contrôle de quota, file d'attente, placement sur un GPU compatible, exécution, préemption, fin et facturation.">
+          <canvas class="flow-canvas" aria-hidden="true"></canvas>
+          <div class="nd" data-node="soumise" style="grid-column:2;grid-row:1"><b>Demande soumise</b><span>job ou réservation</span></div>
+          <div class="nd is-dash" data-node="refusee" style="grid-column:3;grid-row:1"><b>Refusée</b><span>tenant notifié</span></div>
+          <div class="nd" data-node="file" style="grid-column:2;grid-row:2"><b>En file d'attente</b><span>priorité · quota</span></div>
+          <div class="nd is-focal" data-node="placee" style="grid-column:2;grid-row:3"><b>Placée</b><span>pool AMD ou NVIDIA</span></div>
+          <div class="nd is-dash" data-node="preemptee" style="grid-column:3;grid-row:3"><b>Préemptée</b><span>état sauvegardé</span></div>
+          <div class="nd" data-node="exec" style="grid-column:2;grid-row:4"><b>En exécution</b><span>GPU + données</span></div>
+          <div class="nd is-dash" data-node="echec" style="grid-column:1;grid-row:5"><b>En échec</b><span>diagnostic</span></div>
+          <div class="nd is-soft" data-node="terminee" style="grid-column:2;grid-row:5"><b>Terminée</b><span>GPU libéré · facturé</span></div>
+        </div>
+      </div>
+      <ol class="steps compact" id="gpuSteps" data-glean-id="gpuaas-steps">
+        <li data-i="1"><span class="k">1</span><div><h3>Soumission</h3><p>Le tenant choisit une offre du catalogue : type et nombre de GPU, durée, image de conteneur et données nécessaires.</p></div></li>
+        <li data-i="2"><span class="k">2</span><div><h3>Contrôle de quota</h3><p>Une demande hors quota est refusée immédiatement et le tenant est notifié, sans consommer de ressource.</p></div></li>
+        <li data-i="3"><span class="k">3</span><div><h3>File d'attente</h3><p>Les demandes sont ordonnées par priorité et par équité entre tenants.</p></div></li>
+        <li data-i="4"><span class="k">4</span><div><h3>Placement</h3><p>L'ordonnanceur retient uniquement les nœuds dont la pile GPU correspond à l'image (ROCm ou CUDA), puis applique les règles d'affinité et de capacité.</p></div></li>
+        <li data-i="5"><span class="k">5</span><div><h3>Exécution</h3><p>Le conteneur démarre avec ses GPU dédiés ou partagés et monte les données autorisées pour le tenant.</p></div></li>
+        <li data-i="6"><span class="k">6</span><div><h3>Préemption</h3><p>Si une demande plus prioritaire arrive, le job sauvegarde son état et retourne en file d'attente.</p></div></li>
+        <li data-i="7"><span class="k">7</span><div><h3>Fin ou échec</h3><p>Les GPU sont libérés, l'usage est facturé et, en cas d'erreur, journaux et métriques sont conservés pour le diagnostic.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="sec alt" id="rag" style="--h:2" data-glean-id="sec-rag" aria-labelledby="h-rag">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">06</span>IA &amp; données</p><h2 id="h-rag">Consommer l'IA avec ses données : <strong>le RAG</strong></h2></div>
+      <p class="intro">Les données de l'entreprise sont indexées en continu. À chaque question, l'orchestrateur ne retient que les passages auxquels l'utilisateur a droit, puis interroge le modèle avec ce contexte.</p>
+    </div>
+    <div class="tools" role="group" aria-label="Parcours RAG">
+      <button class="chip" type="button" data-rag="A" aria-pressed="false">Indexer un document</button>
+      <button class="chip" type="button" data-rag="B" aria-pressed="false">Poser une question</button>
+      <span class="spacer"></span>
+      <span class="status" id="ragStatus" aria-live="polite" data-skip-annotation>Choisissez un parcours.</span>
+    </div>
+    <ul class="legend" aria-hidden="true"><li><i class="lg"></i>Flux principal</li><li><i class="lg lg-dash"></i>Retour, asynchrone ou exception</li><li><i class="lg lg-acc"></i>Décision de placement</li></ul>
+    <div class="flow rag" id="flowRag" data-glean-id="diagram-rag" role="img" aria-label="Indexation continue des données puis requête en temps réel : recherche filtrée par droits, prompt enrichi envoyé au modèle sur un pool qualifié, réponse citant ses sources.">
+      <canvas class="flow-canvas" aria-hidden="true"></canvas>
+      <div class="zone"><span class="zl">Indexation — en continu</span>
+        <div class="lane">
+          <div class="nd" data-node="src"><b>Sources de données</b><span>documents · bases · SI</span></div>
+          <div class="nd" data-node="ing"><b>Ingestion</b><span>extraction · découpage</span></div>
+          <div class="nd" data-node="vec"><b>Vectorisation</b><span>embeddings · pool GPU</span></div>
+          <div class="nd is-soft" data-node="idx"><b>Index vectoriel</b><span>métadonnées · droits</span></div>
+        </div>
+      </div>
+      <div class="gap" aria-hidden="true"></div>
+      <div class="zone"><span class="zl">Requête — en temps réel</span>
+        <div class="lane q">
+          <div class="nd" data-node="app"><b>Application</b><span>question utilisateur</span></div>
+          <div class="nd is-focal" data-node="orch"><b>Orchestrateur RAG</b><span>filtre par droits</span></div>
+          <div aria-hidden="true"></div>
+          <div class="nd" data-node="llm"><b>Modèle de langage</b><span>pool GPU qualifié</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="rag-steps" style="margin-top:32px">
+      <div><h3 class="sub">Indexation — en continu</h3>
+        <ol class="steps compact" id="ragA" data-glean-id="rag-steps-index">
+          <li data-i="A1"><span class="k">A1</span><div><h4>Connexion aux sources</h4><p>Documents, bases et applications métier sont collectés avec leurs droits d'accès d'origine.</p></div></li>
+          <li data-i="A2"><span class="k">A2</span><div><h4>Ingestion</h4><p>Extraction du texte, nettoyage et découpage en passages exploitables.</p></div></li>
+          <li data-i="A3"><span class="k">A3</span><div><h4>Vectorisation</h4><p>Un modèle d'embedding, exécuté sur un pool GPU qualifié, transforme chaque passage en vecteur.</p></div></li>
+          <li data-i="A4"><span class="k">A4</span><div><h4>Indexation</h4><p>Vecteurs, métadonnées et droits sont stockés dans l'index, isolés par tenant.</p></div></li>
+        </ol></div>
+      <div><h3 class="sub">Requête — en temps réel</h3>
+        <ol class="steps compact" id="ragB" data-glean-id="rag-steps-query">
+          <li data-i="B1"><span class="k">B1</span><div><h4>Question</h4><p>L'utilisateur interroge l'application ; son identité est transmise à l'orchestrateur.</p></div></li>
+          <li data-i="B2"><span class="k">B2</span><div><h4>Recherche filtrée</h4><p>La question est vectorisée avec le même modèle d'embedding, puis la recherche ne porte que sur les passages autorisés.</p></div></li>
+          <li data-i="B3"><span class="k">B3</span><div><h4>Contexte</h4><p>Les passages les plus pertinents reviennent avec leurs références.</p></div></li>
+          <li data-i="B4"><span class="k">B4</span><div><h4>Prompt enrichi</h4><p>Question et contexte sont envoyés au modèle de langage, routé comme une requête LLMaaS vers un pool qualifié.</p></div></li>
+          <li data-i="B5"><span class="k">B5</span><div><h4>Réponse citée</h4><p>La réponse renvoie vers ses sources ; l'usage est mesuré pour le tenant.</p></div></li>
+        </ol></div>
+    </div>
+    <div class="keypoint" data-glean-id="kp-rag"><b>Point clé</b><p>Le modèle d'embedding doit rester le même à l'indexation et à la requête. S'il est servi sur les deux piles GPU, la cohérence des vecteurs produits doit être vérifiée.</p></div>
+  </div>
+</section>
+
+<!-- 07 -->
+<section class="sec" id="cas" style="--h:2" data-glean-id="sec-usecases" aria-labelledby="h-cas">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">07</span>Cas d'usage</p><h2 id="h-cas">Vers AMD ou vers <strong>NVIDIA ?</strong></h2></div>
+      <p class="intro">Il n'existe pas de règle absolue. Certains cas d'usage orientent nettement vers une pile, d'autres laissent les deux candidates. La décision finale se prend par un benchmark sur vos modèles, vos volumes et vos contraintes de site.</p>
+    </div>
+    <div class="tools" role="group" aria-label="Filtrer les cas d'usage" data-filter="uc">
+      <button class="chip" type="button" data-f="all" aria-pressed="true">Tous les cas</button>
+      <button class="chip" type="button" data-f="amd" aria-pressed="false"><i class="dot dot-amd"></i>Orientés AMD</button>
+      <button class="chip" type="button" data-f="nv" aria-pressed="false"><i class="dot dot-nv"></i>Orientés NVIDIA</button>
+      <button class="chip" type="button" data-f="both" aria-pressed="false"><i class="dot dot-acc"></i>Deux piles recommandées</button>
+    </div>
+    <div class="mx" id="mxUc" data-glean-id="matrix-usecases">
+      <div class="mx-head" aria-hidden="true"><span><i class="dot dot-amd"></i>AMD</span><span>Cas d'usage</span><span><i class="dot dot-nv"></i>NVIDIA</span></div>
+      <div class="mx-row" data-t="amd" data-glean-id="uc-large-models"><div class="nd is-amd st-rec is-focal"><b>Instinct MI355X</b><span>288 Go HBM3e par GPU</span></div><div class="nd is-role"><b>Très grands modèles, MoE</b><span>contexte long · mémoire GPU</span></div><div class="nd is-nv st-alt"><b>HGX B300</b><span>alternative à évaluer</span></div></div>
+      <div class="mx-row" data-t="amd nv both" data-glean-id="uc-concurrency"><div class="nd is-amd st-rec is-focal"><b>Instinct MI355X</b><span>≈ 4× le MI300X (MLPerf)</span></div><div class="nd is-role"><b>Inférence à forte concurrence</b><span>chatbots · copilotes · agents</span></div><div class="nd is-nv st-rec is-focal"><b>H200 NVL</b><span>inférence à grande échelle</span></div></div>
+      <div class="mx-row" data-t="amd nv both" data-glean-id="uc-existing-dc"><div class="nd is-amd st-rec is-focal"><b>Instinct MI350P</b><span>PCIe · 450 à 600 W</span></div><div class="nd is-role"><b>Inférence en datacenter existant</b><span>PCIe · refroidissement par air</span></div><div class="nd is-nv st-rec is-focal"><b>RTX PRO 6000</b><span>PCIe · refroidi par air</span></div></div>
+      <div class="mx-row" data-t="nv" data-glean-id="uc-vdi"><div class="nd st-none"><b>Non prioritaire</b><span>—</span></div><div class="nd is-role"><b>IA + visualisation, VDI</b><span>simulation · jumeaux numériques</span></div><div class="nd is-nv st-rec is-focal"><b>RTX PRO 6000</b><span>IA, graphisme et postes virtuels</span></div></div>
+      <div class="mx-row" data-t="amd nv both" data-glean-id="uc-pilot"><div class="nd is-amd st-rec is-focal"><b>2 × MI350P sur R7725</b><span>inférence légère</span></div><div class="nd is-role"><b>Pilote, petite inférence</b><span>PME · premier projet</span></div><div class="nd is-nv st-rec is-focal"><b>RTX PRO 4500</b><span>165 W · point d'entrée</span></div></div>
+      <div class="mx-row" data-t="nv" data-glean-id="uc-rack-training"><div class="nd is-amd st-alt"><b>MI355X en scale-out</b><span>serveurs 8 GPU · Ethernet RDMA</span></div><div class="nd is-role"><b>Entraînement à l'échelle rack</b><span>modèles de pointe</span></div><div class="nd is-nv st-rec is-focal"><b>GB300 NVL72</b><span>72 GPU par rack · NVLink</span></div></div>
+      <div class="mx-row" data-t="nv" data-glean-id="uc-fast-prod"><div class="nd is-amd st-alt"><b>AMD Enterprise AI Suite</b><span>AIM · Solution Blueprints</span></div><div class="nd is-role"><b>Mise en production rapide</b><span>écosystème clé en main</span></div><div class="nd is-nv st-rec is-focal"><b>NVIDIA AI Enterprise</b><span>NIM · NeMo · Blueprints</span></div></div>
+      <div class="mx-row" data-t="amd" data-glean-id="uc-open"><div class="nd is-amd st-rec is-focal"><b>ROCm · Enterprise AI Suite</b><span>open source · sans licence</span></div><div class="nd is-role"><b>Logiciel ouvert, souveraineté</b><span>maîtrise des coûts de licence</span></div><div class="nd st-none"><b>Sous abonnement</b><span>NVIDIA AI Enterprise</span></div></div>
+    </div>
+    <ul class="legend" style="margin-top:14px" aria-hidden="true"><li><i class="lg lg-box" style="border-color:var(--artifact-accent);background:var(--artifact-accent-tint)"></i>Orientation recommandée</li><li><i class="lg lg-box"></i>Alternative à évaluer</li><li><i class="lg lg-box" style="border-style:dashed"></i>Non prioritaire pour ce cas</li></ul>
+    <div class="why">
+      <div data-glean-id="uc-why"><h3 class="sub">Pourquoi ces orientations</h3><ul class="plain">
+        <li><strong>Mémoire</strong> : avec 288 Go par GPU, le MI355X loge les très grands modèles et les longs contextes sur moins de GPU ; un modèle de 1 000 milliards de paramètres (Kimi K2.5) tourne sur un seul serveur XE9785L.</li>
+        <li><strong>Polyvalence</strong> : la RTX PRO 6000 combine inférence, visualisation, simulation et postes de travail virtuels sur la même infrastructure.</li>
+        <li><strong>Échelle rack</strong> : le GB300 NVL72 relie 72 GPU par NVLink ; côté AMD, l'échelle s'obtient en reliant des serveurs de 8 GPU par Ethernet RDMA.</li>
+        <li><strong>Écosystème</strong> : NVIDIA apporte un catalogue clé en main (NIM, NeMo, Blueprints) ; AMD une pile ouverte, sans frais de licence, intégrée nativement à PyTorch et vLLM.</li>
+      </ul></div>
+      <div data-glean-id="uc-sizing"><h3 class="sub">Principes de dimensionnement</h3><ul class="plain">
+        <li><strong>Ne pas surdimensionner</strong> : réserver les GPU haut de gamme aux usages où le temps d'entraînement ou la latence est l'indicateur clé.</li>
+        <li><strong>Anticiper l'approvisionnement</strong> : les GPU haut de gamme se planifient ; disposer de deux piles qualifiées réduit le risque de délai.</li>
+        <li><strong>Mesurer sur vos modèles</strong> : exactitude, latence, débit et coût par token, pour chaque pile.</li>
+      </ul></div>
+    </div>
+    <div class="keypoint" data-glean-id="kp-usecases"><b>Point clé</b><p>Une AI Factory multi-GPU permet d'affecter chaque cas d'usage à la pile la plus adaptée, tout en exposant un seul service à vos utilisateurs.</p></div>
+  </div>
+</section>
+
+<!-- 08a -->
+<section class="sec band" id="routage" style="--h:2" data-glean-id="sec-routing" aria-labelledby="h-rout">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">08</span>Routage · principe</p><h2 id="h-rout">Filtrer, noter, <strong>décider</strong></h2></div>
+      <p class="intro">Le routage décide, pour chaque requête ou chaque job, quel modèle répond et sur quels GPU. Dans une plateforme multi-GPU, il se fait en deux temps : on écarte d'abord les pools qui ne conviennent pas, puis on note ceux qui restent selon leur état du moment.</p>
+    </div>
+    <div class="sim" id="sim" data-glean-id="routing-simulator">
+      <div class="zone"><span class="zl">A · Filtres obligatoires</span>
+        <p class="status" style="margin:0 0 4px">Requête GPUaaS · LLMaaS — basculez un filtre :</p>
+        <div class="ftab" role="group" aria-label="Filtres obligatoires par pool">
+          <span></span><span class="h"><i class="dot dot-amd"></i> Pool AMD</span><span class="h"><i class="dot dot-nv"></i> Pool NVIDIA</span>
+          <div class="f"><b>Identité &amp; quota</b><span>droits · priorité</span></div>
+          <button class="tg span2" type="button" data-k="id" aria-pressed="true" aria-label="Identité et quota de la requête">✓ conforme</button>
+          <div class="f"><b>Localisation</b><span>souveraineté des données</span></div>
+          <button class="tg" type="button" data-k="loc" data-p="amd" aria-pressed="true" aria-label="Localisation, pool AMD">✓</button>
+          <button class="tg" type="button" data-k="loc" data-p="nv" aria-pressed="true" aria-label="Localisation, pool NVIDIA">✓</button>
+          <div class="f"><b>Variante qualifiée</b><span>modèle validé ROCm / CUDA</span></div>
+          <button class="tg" type="button" data-k="var" data-p="amd" aria-pressed="true" aria-label="Variante qualifiée ROCm, pool AMD">✓</button>
+          <button class="tg" type="button" data-k="var" data-p="nv" aria-pressed="true" aria-label="Variante qualifiée CUDA, pool NVIDIA">✓</button>
+          <div class="f"><b>Mémoire suffisante</b><span>modèle + cache KV</span></div>
+          <button class="tg" type="button" data-k="mem" data-p="amd" aria-pressed="true" aria-label="Mémoire suffisante, pool AMD">✓</button>
+          <button class="tg" type="button" data-k="mem" data-p="nv" aria-pressed="true" aria-label="Mémoire suffisante, pool NVIDIA">✓</button>
+        </div>
+      </div>
+      <div class="zone"><span class="zl">B · Notation</span>
+        <ul class="crit">
+          <li>Niveau de service, priorité</li><li>Charge et file d'attente</li><li>Cache KV et préfixe</li><li>Adaptateur LoRA chargé</li><li>Difficulté de la question</li><li>Coût et énergie</li>
+        </ul>
+      </div>
+      <div class="zone"><span class="zl">C · Décision</span>
+        <div class="dec">
+          <div class="nd is-amd" data-dec="amd"><b>Pool AMD</b><span>qualifié · ROCm</span></div>
+          <div class="nd is-nv" data-dec="nv"><b>Pool NVIDIA</b><span>qualifié · CUDA</span></div>
+          <div class="nd is-dash" data-dec="fb"><b>Repli</b><span>autre pool ou cloud</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="sim-out" id="simOut" aria-live="polite" data-skip-annotation><b>Deux pools éligibles.</b> Ils sont notés selon leur état du moment ; la passerelle applique ensuite ses règles et pondérations.</p>
+  </div>
+</section>
+
+<!-- 08b -->
+<section class="sec" id="routage-types" style="--h:1" data-glean-id="sec-routing-types" aria-labelledby="h-rtypes">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">08</span>Routage · critères</p><h2 id="h-rtypes">Les types de routage <strong>et leurs critères</strong></h2></div>
+      <p class="intro">Six types de routage, chacun avec ses critères et un exemple de règle.</p>
+    </div>
+    <div class="tbl-wrap" data-glean-id="table-routing-types">
+      <table>
+        <thead><tr><th scope="col">Type de routage</th><th scope="col">Critères</th><th scope="col">Exemple de règle</th></tr></thead>
+        <tbody>
+          <tr data-glean-id="rt-slo"><td>Par niveau de service</td><td data-l="Critères">Délai avant le premier token, délai par token, priorité</td><td data-l="Exemple">Le conversationnel passe avant les traitements par lots quand les GPU saturent.</td></tr>
+          <tr data-glean-id="rt-load"><td>Selon la charge</td><td data-l="Critères">File d'attente, occupation du cache KV</td><td data-l="Exemple">La requête va au serveur le moins chargé.</td></tr>
+          <tr data-glean-id="rt-cache"><td>Selon le cache</td><td data-l="Critères">Début de prompt déjà calculé, session, adaptateur LoRA chargé</td><td data-l="Exemple">Une conversation reste sur le serveur qui a déjà son contexte en mémoire, sans le recalculer.</td></tr>
+          <tr data-glean-id="rt-model"><td>Par modèle ou par difficulté</td><td data-l="Critères">Complexité de la question, qualité attendue</td><td data-l="Exemple">Questions simples vers un petit modèle rapide, questions complexes vers un grand modèle.</td></tr>
+          <tr data-glean-id="rt-cost"><td>Par coût ou par énergie</td><td data-l="Critères">Coût par token ou par heure GPU, consommation</td><td data-l="Exemple">Les travaux non urgents vont vers le pool le moins coûteux ou le plus sobre.</td></tr>
+          <tr data-glean-id="rt-fallback"><td>Repli et débordement</td><td data-l="Critères">Saturation, panne, maintenance</td><td data-l="Exemple">Bascule vers l'autre pool qualifié, mise en file d'attente ou débordement vers le cloud.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 08c -->
+<section class="sec alt" id="outils" style="--h:2" data-glean-id="sec-routing-tools" aria-labelledby="h-tools">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">08</span>Routage · outils</p><h2 id="h-tools">Les outils de routage, <strong>couche par couche</strong></h2></div>
+      <p class="intro">Quatre couches : la passerelle d'accès, le routage de modèle, le routage d'inférence au-dessus des pools AMD et NVIDIA, et l'ordonnancement des jobs GPU.</p>
+    </div>
+    <div class="layers" data-glean-id="routing-layers">
+      <div class="layer" data-glean-id="layer-gateway">
+        <div class="layer-h"><span class="k">1 · identité · quotas · repli</span><h3>Passerelle d'accès</h3><p>Point d'entrée unique : authentification, clés d'API, quotas, choix du modèle et chaînes de repli si un modèle ou un pool est indisponible.</p></div>
+        <div class="tcards">
+          <article class="tcard" data-glean-id="tool-apisix"><h4>APISIX + Keycloak</h4><p class="s">routage · authentification</p><dl><dt>Ce qu'il route</dt><dd>Requêtes vers le bon service, puis vers le bon modèle</dd><dt>Critères</dt><dd>Hôte et chemin, identité, clé d'API, quotas</dd></dl></article>
+          <article class="tcard" data-glean-id="tool-agentic-gateway"><h4>Dell Agentic Gateway</h4><p class="s">Dell AI Data Platform · accès gouverné des agents</p><dl><dt>Ce qu'il route</dt><dd>Agents vers modèles, outils et données</dd><dt>Critères</dt><dd>Identité, projet, permissions, quotas, chaînes de repli</dd></dl></article>
+          <article class="tcard" data-glean-id="tool-litellm"><h4>LiteLLM</h4><p class="s">équilibrage · repli</p><dl><dt>Ce qu'il route</dt><dd>Entre déploiements d'un même modèle, puis vers un modèle de secours</dd><dt>Critères</dt><dd>Charge, latence, coût, limites de débit, dépassement de contexte</dd></dl></article>
+        </div>
+      </div>
+      <div class="layer" data-glean-id="layer-model">
+        <div class="layer-h"><span class="k">2 · quel modèle répond</span><h3>Routage de modèle</h3><p>Choisit quel modèle répond : un petit modèle rapide pour les questions simples, un modèle de raisonnement pour les tâches complexes. Chaque décision est tracée.</p></div>
+        <div class="tcards">
+          <article class="tcard" data-glean-id="tool-semantic-router"><h4>Semantic router (vLLM)</h4><p class="s">vLLM Production Stack</p><dl><dt>Ce qu'il route</dt><dd>Vers le modèle adapté à la question : petit ou grand</dd><dt>Critères</dt><dd>Classification de la question</dd></dl></article>
+          <article class="tcard" data-glean-id="tool-switchyard"><h4>NVIDIA NeMo Switchyard</h4><p class="s">routage par difficulté</p><dl><dt>Ce qu'il route</dt><dd>Petit modèle ou modèle de pointe</dd><dt>Critères</dt><dd>Difficulté de la question</dd></dl><span class="tag eval">En évaluation · pour pilote</span></article>
+        </div>
+      </div>
+      <div class="layer" data-glean-id="layer-inference">
+        <div class="layer-h"><span class="k">3 · quel serveur exécute</span><h3>Routage d'inférence</h3><p>Choisit le pool, puis le serveur, selon l'état réel des GPU : file d'attente, cache KV, contexte déjà calculé, adaptateur LoRA chargé.</p></div>
+        <div class="tcards">
+          <article class="tcard" data-glean-id="tool-llm-d"><h4>llm-d + Gateway API</h4><p class="s">Inference Extension · charge · cache KV · LoRA</p><dl><dt>Ce qu'il route</dt><dd>Vers un pool, puis vers le meilleur serveur du pool</dd><dt>Critères</dt><dd>File, cache KV, préfixe, LoRA, priorité ; configurations pour GPU AMD et NVIDIA</dd></dl></article>
+          <article class="tcard" data-glean-id="tool-vllm-stack"><h4>vLLM Production Stack</h4><p class="s">préfixe · cache KV</p><dl><dt>Ce qu'il route</dt><dd>Vers le bon réplica d'un modèle</dd><dt>Critères</dt><dd>Préfixe et cache KV</dd></dl></article>
+          <article class="tcard" data-glean-id="tool-dynamo"><h4>NVIDIA Dynamo</h4><p class="s">KV router · prefill/decode</p><dl><dt>Ce qu'il route</dt><dd>Vers le meilleur worker, avec séparation possible du prefill et du decode</dd><dt>Critères</dt><dd>Cache KV et charge ; écosystème NVIDIA</dd></dl></article>
+        </div>
+      </div>
+      <div class="layer pools" data-glean-id="layer-pools">
+        <div class="layer-h"><span class="k">exécution des modèles</span><h3>Pools GPU qualifiés</h3><p>Un pool = un modèle + un type de GPU + un moteur.</p></div>
+        <div class="tcards">
+          <article class="tcard" data-glean-id="pool-amd-engines" style="box-shadow:inset 0 3px 0 var(--artifact-amd)"><h4>Pool AMD — ROCm</h4><p class="s">vLLM · SGLang · AIM</p></article>
+          <article class="tcard" data-glean-id="pool-nv-engines" style="box-shadow:inset 0 3px 0 var(--artifact-nv)"><h4>Pool NVIDIA — CUDA</h4><p class="s">vLLM · TensorRT-LLM · NIM</p></article>
+        </div>
+      </div>
+      <div class="layer" data-glean-id="layer-scheduling">
+        <div class="layer-h"><span class="k">4 · jobs GPUaaS · batch</span><h3>Ordonnancement des jobs</h3><p>Pour le GPUaaS, on place des jobs et non des requêtes : quota par client et par type de GPU, priorités, préemption et prêt du quota inutilisé.</p></div>
+        <div class="tcards">
+          <article class="tcard" data-glean-id="tool-kueue"><h4>Kueue</h4><p class="s">quota par type de GPU · prêt · préemption</p><dl><dt>Ce qu'il route</dt><dd>Jobs vers un type de GPU</dd><dt>Critères</dt><dd>Quota par client et par type de GPU, priorité, prêt de quota, préemption</dd></dl></article>
+          <article class="tcard" data-glean-id="tool-clearml"><h4>ClearML</h4><p class="s">fractionnement GPU · multi-tenant</p><dl><dt>Ce qu'il route</dt><dd>Jobs et clients vers les ressources GPU</dd><dt>Critères</dt><dd>Fractionnement de GPU, quotas, priorités, multi-tenant</dd></dl></article>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 08d -->
+<section class="sec" id="zoom" style="--h:2" data-glean-id="sec-routing-zoom" aria-labelledby="h-zoom">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">08</span>Routage · zoom</p><h2 id="h-zoom">Choisir le pool, <strong>puis le serveur</strong></h2></div>
+      <p class="intro">La passerelle répartit les requêtes d'un même modèle entre un pool AMD et un pool NVIDIA ; dans chaque pool, un Endpoint Picker choisit le serveur le mieux placé.</p>
+    </div>
+    <div class="ctrl" role="group" aria-label="Pondération entre pools">
+      <div>
+        <label for="weight">Pondération de la passerelle (exemple)</label>
+        <div class="range"><span class="a" id="wA" data-skip-annotation>70 % AMD</span><input type="range" id="weight" min="0" max="100" step="5" value="70" aria-valuetext="70 % vers AMD, 30 % vers NVIDIA"><span class="v" id="wN" data-skip-annotation>30 % NVIDIA</span></div>
+      </div>
+      <button class="tg" type="button" id="downA" aria-pressed="true" style="padding:0 16px">Pool AMD disponible</button>
+      <button class="tg" type="button" id="downN" aria-pressed="true" style="padding:0 16px">Pool NVIDIA disponible</button>
+    </div>
+    <div class="flow zm" id="flowZm" data-glean-id="diagram-zoom" role="img" aria-label="La passerelle répartit les requêtes d'un même modèle entre un pool AMD et un pool NVIDIA selon une pondération ; dans chaque pool, un Endpoint Picker choisit le serveur.">
+      <canvas class="flow-canvas" aria-hidden="true"></canvas>
+      <div class="top"><div class="nd" data-node="req"><b>Requête</b><span>modèle X · tenant · priorité</span></div></div>
+      <div class="gw"><div class="nd is-focal" data-node="gw"><b>Passerelle d'inférence</b><span>règles et pondérations entre pools</span></div></div>
+      <div class="pools">
+        <div class="zone pool" id="poolA"><span class="zl">Pool AMD — ROCm</span>
+          <div class="nd is-amd" data-node="ipA"><b>InferencePool</b><span>modèle X · GPU AMD</span></div>
+          <div class="nd" data-node="epA"><b>Endpoint Picker</b><span>file · cache KV · préfixe · LoRA</span></div>
+          <div class="srv"><div class="nd is-soft" data-node="a1"><b>Serveur</b><span>vLLM</span></div><div class="nd is-focal" data-node="a2"><b>Serveur</b><span>retenu</span></div><div class="nd is-soft" data-node="a3"><b>Serveur</b><span>vLLM</span></div></div>
+        </div>
+        <div class="zone pool" id="poolN"><span class="zl">Pool NVIDIA — CUDA</span>
+          <div class="nd is-nv" data-node="ipN"><b>InferencePool</b><span>modèle X · GPU NVIDIA</span></div>
+          <div class="nd" data-node="epN"><b>Endpoint Picker</b><span>file · cache KV · préfixe · LoRA</span></div>
+          <div class="srv"><div class="nd is-soft" data-node="n1"><b>Serveur</b><span>vLLM</span></div><div class="nd is-focal" data-node="n2"><b>Serveur</b><span>retenu</span></div><div class="nd is-soft" data-node="n3"><b>Serveur</b><span>vLLM</span></div></div>
+        </div>
+      </div>
+    </div>
+    <p class="tally" id="tally" aria-live="polite" data-skip-annotation>Simulation en cours…</p>
+    <div class="cols">
+      <div data-glean-id="zoom-levels"><h3 class="sub">Deux niveaux de décision</h3><ul>
+        <li><strong>Choix du pool</strong> : la passerelle applique des règles et des pondérations entre le pool AMD et le pool NVIDIA, par client, par modèle, ou par répartition progressive du trafic.</li>
+        <li><strong>Choix du serveur</strong> : dans chaque pool, l'Endpoint Picker note les serveurs selon la file d'attente, le cache KV, le contexte déjà calculé et les adaptateurs chargés.</li>
+        <li><strong>Un pool = un modèle + un type de GPU + un moteur</strong> : chaque pool est qualifié et réglé séparément.</li>
+      </ul></div>
+      <div data-glean-id="zoom-watch"><h3 class="sub">Points d'attention</h3><ul>
+        <li><strong>Réglages par accélérateur</strong> : les seuils du routeur se recalibrent sur chaque type de GPU.</li>
+        <li><strong>Pas de bascule implicite des jobs</strong> : un job prévu pour des GPU NVIDIA ne s'exécute pas sur un pool AMD sans variante qualifiée, et inversement.</li>
+        <li><strong>Qualification en pilote</strong> : plusieurs de ces briques open source évoluent vite ; versions et combinaisons sont à valider avant production.</li>
+      </ul></div>
+    </div>
+    <div class="keypoint" data-glean-id="kp-routing"><b>Point clé</b><p>Le routage multi-GPU repose sur le catalogue de modèles, qui indique pour chaque modèle les piles sur lesquelles il est qualifié. C'est ce catalogue qui rend la bascule entre AMD et NVIDIA sûre.</p></div>
+  </div>
+</section>
+
+<!-- 09 -->
+<section class="sec alt" id="qualifier" style="--h:2" data-glean-id="sec-decisions" aria-labelledby="h-q">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="eyebrow"><span class="num">09</span>Conception détaillée</p><h2 id="h-q">Décisions <strong>à qualifier</strong></h2></div>
+      <p class="intro">Six sujets à trancher avant la production. Cochez-les au fil de l'atelier de conception.</p>
+    </div>
+    <div class="progress"><div class="bar" aria-hidden="true"><i id="decBar"></i></div><span class="status" id="decStatus" aria-live="polite" data-skip-annotation><b>0</b> / 6 décisions validées</span></div>
+    <div class="decs" id="decs" data-glean-id="decision-cards">
+      <article class="dcard" data-glean-id="dec-topology"><h3>Topologie des pools <span>01</span></h3><dl><div><dt>Options</dt><dd>Clusters séparés par pile, orchestrés par un plan commun ; ou pools distincts dans un même cluster.</dd></div><div><dt>Ce qui doit être validé</dt><dd>Support de bout en bout de chaque combinaison serveur, GPU, OS, pilotes et orchestrateur.</dd></div></dl><button class="tg" type="button" aria-pressed="false">Marquer comme validé</button></article>
+      <article class="dcard" data-glean-id="dec-catalog"><h3>Catalogue de modèles <span>02</span></h3><dl><div><dt>Options</dt><dd>Modèles servis sur une seule pile, ou variantes qualifiées sur les deux.</dd></div><div><dt>Ce qui doit être validé</dt><dd>Exactitude, latence, débit et mémoire mesurés par modèle et par pile.</dd></div></dl><button class="tg" type="button" aria-pressed="false">Marquer comme validé</button></article>
+      <article class="dcard" data-glean-id="dec-routing"><h3>Politique de routage <span>03</span></h3><dl><div><dt>Options</dt><dd>Par compatibilité, puis par SLO, charge, coût ou localisation.</dd></div><div><dt>Ce qui doit être validé</dt><dd>Comportement en saturation, bascule entre pools et équité entre tenants.</dd></div></dl><button class="tg" type="button" aria-pressed="false">Marquer comme validé</button></article>
+      <article class="dcard" data-glean-id="dec-isolation"><h3>Isolation et données <span>04</span></h3><dl><div><dt>Options</dt><dd>Isolation logique par tenant ou ressources dédiées.</dd></div><div><dt>Ce qui doit être validé</dt><dd>Contrôle d'accès aux données, chiffrement, journalisation et séparation des index.</dd></div></dl><button class="tg" type="button" aria-pressed="false">Marquer comme validé</button></article>
+      <article class="dcard" data-glean-id="dec-billing"><h3>Mesure et facturation <span>05</span></h3><dl><div><dt>Options</dt><dd>À l'heure GPU, au token ou à l'abonnement.</dd></div><div><dt>Ce qui doit être validé</dt><dd>Métriques homogènes entre les deux piles et rapprochement avec la facturation.</dd></div></dl><button class="tg" type="button" aria-pressed="false">Marquer comme validé</button></article>
+      <article class="dcard" data-glean-id="dec-ops"><h3>Exploitation <span>06</span></h3><dl><div><dt>Options</dt><dd>Cycles de mise à jour par pile, runbooks et escalade.</dd></div><div><dt>Ce qui doit être validé</dt><dd>Mises à jour, retours arrière, pannes de nœud et supervision testés avant production.</dd></div></dl><button class="tg" type="button" aria-pressed="false">Marquer comme validé</button></article>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot band" data-glean-id="footer">
+  <div class="wrap foot-in">
+    <div>
+      <p class="big">Un seul service exposé, <strong>deux piles qualifiées.</strong></p>
+      <div class="foot-links">
+        <a href="#vue">Architecture</a><a href="#materiel">Matériel</a><a href="#llmaas">Workflows</a><a href="#routage">Routage</a><a href="#qualifier">Décisions</a><a href="#top">Haut de page</a>
+      </div>
+    </div>
+    <p data-glean-id="footer-disclaimer">Schéma de principe. Les plateformes et composants cités illustrent les options du portefeuille Dell ; leurs versions, la disponibilité et les combinaisons matériel, système et pilotes retenues sont à confirmer lors de la conception détaillée et des tests de qualification.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var root=document.documentElement;
+var RM=window.matchMedia('(prefers-reduced-motion: reduce)');
+var MOB=window.matchMedia('(max-width:719px)');
+var paused=false;
+function still(){return paused||RM.matches}
+function cv(el,n){return getComputedStyle(el).getPropertyValue(n).trim()}
+function bgOf(el){var e=el;while(e&&e!==document.documentElement){var c=getComputedStyle(e).backgroundColor;if(c&&c!=='transparent'&&!/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(c))return c;e=e.parentElement}return cv(document.body,'--artifact-paper')||'#fff'}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+
+/* ---------- nav ---------- */
+var nav=$('#nav'),tog=$('#navToggle');
+function closeNav(){nav.classList.remove('is-open');tog.setAttribute('aria-expanded','false');tog.textContent='Sommaire'}
+tog.addEventListener('click',function(){var o=!nav.classList.contains('is-open');nav.classList.toggle('is-open',o);tog.setAttribute('aria-expanded',String(o));tog.textContent=o?'Fermer':'Sommaire'});
+$$('.nav-links a').forEach(function(a){a.addEventListener('click',closeNav)});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&nav.classList.contains('is-open')){closeNav();tog.focus()}});
+var spyMap={'routage-types':'routage','outils':'routage','zoom':'routage'};
+var links={};$$('.nav-links a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a});
+if('IntersectionObserver' in window){
+  var spy=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var id=spyMap[e.target.id]||e.target.id;Object.keys(links).forEach(function(k){links[k].classList.toggle('is-current',k===id);if(k===id)links[k].setAttribute('aria-current','true');else links[k].removeAttribute('aria-current')})})},{rootMargin:'-45% 0px -50% 0px'});
+  $$('main>section[id]').forEach(function(s){spy.observe(s)});
+}
+var pb=$('#pauseAll');
+function setPaused(v){paused=v;root.classList.toggle('is-paused',v);pb.setAttribute('aria-pressed',String(v));pb.textContent=v?'Reprendre animations':'Pause animations';FLOWS.forEach(function(f){f.dirty=true});zoomTally()}
+pb.addEventListener('click',function(){setPaused(!paused)});
+
+/* ---------- flow engine ---------- */
+var FLOWS=[];
+function anc(r,s,o){o=o||0;if(s==='t')return{x:r.x+r.w/2+o,y:r.y};if(s==='b')return{x:r.x+r.w/2+o,y:r.y+r.h};if(s==='l')return{x:r.x,y:r.y+r.h/2+o};return{x:r.x+r.w,y:r.y+r.h/2+o}}
+function route(a,c,e){
+  var sd=e.s.split('-'),s1=sd[0],s2=sd[1],p1=anc(a,s1,e.fo),p2=anc(c,s2,e.to);
+  var v1=s1==='t'||s1==='b',v2=s2==='t'||s2==='b',m=e.m==null?.5:e.m;
+  if(e.al&&v1&&v2){p2.x=Math.max(c.x+12,Math.min(c.x+c.w-12,p1.x))}
+  if(s1==='b'&&s2==='b'){var y=Math.max(p1.y,p2.y)+(e.d||22);return[p1,{x:p1.x,y:y},{x:p2.x,y:y},p2]}
+  if(s1==='r'&&s2==='r'){var x=Math.max(p1.x,p2.x)+(e.d||12);return[p1,{x:x,y:p1.y},{x:x,y:p2.y},p2]}
+  if(v1&&v2){if(Math.abs(p1.x-p2.x)<1.5)return[p1,{x:p1.x,y:p2.y}];var ym=p1.y+(p2.y-p1.y)*m;return[p1,{x:p1.x,y:ym},{x:p2.x,y:ym},p2]}
+  if(!v1&&!v2){if(Math.abs(p1.y-p2.y)<1.5)return[p1,{x:p2.x,y:p1.y}];var xm=p1.x+(p2.x-p1.x)*m;return[p1,{x:xm,y:p1.y},{x:xm,y:p2.y},p2]}
+  if(v1)return[p1,{x:p1.x,y:p2.y},p2];
+  return[p1,{x:p2.x,y:p1.y},p2];
+}
+function seglen(a,b){return Math.hypot(b.x-a.x,b.y-a.y)}
+function plen(p){var l=0;for(var i=1;i<p.length;i++)l+=seglen(p[i-1],p[i]);return l}
+function at(p,d){for(var i=1;i<p.length;i++){var l=seglen(p[i-1],p[i]);if(d<=l||i===p.length-1){var t=l?Math.min(1,d/l):0;return{x:p[i-1].x+(p[i].x-p[i-1].x)*t,y:p[i-1].y+(p[i].y-p[i-1].y)*t}}d-=l}return p[p.length-1]}
+function Flow(el,spec,o){
+  this.el=el;this.cv=$('.flow-canvas',el);this.ctx=this.cv.getContext('2d');this.spec=spec;this.o=o||{};
+  this.packets=[];this.active={};this.visible=true;this.edges={};this.dirty=true;this.acc=0;
+  var self=this;
+  if('ResizeObserver' in window)new ResizeObserver(function(){self.layout()}).observe(el);else window.addEventListener('resize',function(){self.layout()});
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){self.visible=es[0].isIntersecting;if(self.visible)self.dirty=true},{rootMargin:'100px'}).observe(el);
+  FLOWS.push(this);this.layout();
+}
+Flow.prototype.rect=function(id){var n=$('[data-node="'+id+'"]',this.el);if(!n)return null;var r=n.getBoundingClientRect(),b=this.el.getBoundingClientRect();var ty=0;var tf=getComputedStyle(n).transform;if(tf&&tf!=='none'){var mm=tf.match(/matrix\(([^)]+)\)/);if(mm)ty=parseFloat(mm[1].split(',')[5])||0}return{x:r.left-b.left,y:r.top-b.top-ty,w:r.width,h:r.height}};
+Flow.prototype.layout=function(){
+  var b=this.el.getBoundingClientRect();if(!b.width)return;
+  var dpr=Math.min(2,window.devicePixelRatio||1);this.W=b.width;this.H=b.height;
+  this.cv.width=Math.round(b.width*dpr);this.cv.height=Math.round(b.height*dpr);this.cv.style.width=b.width+'px';this.cv.style.height=b.height+'px';
+  this.ctx.setTransform(dpr,0,0,dpr,0,0);
+  var spec=typeof this.spec==='function'?this.spec():this.spec,self=this;this.edges={};
+  spec.forEach(function(e){var a=self.rect(e.f),c=self.rect(e.t);if(!a||!c||!a.w||!c.w)return;var p=route(a,c,e);self.edges[e.id]=Object.assign({},e,{p:p,len:plen(p)})});
+  this.bg=bgOf(this.el);
+  this.col={line:cv(this.el,'--artifact-rule-strong'),acc:cv(this.el,'--artifact-accent'),muted:cv(this.el,'--artifact-muted'),accInk:cv(this.el,'--artifact-accent-ink'),amd:cv(this.el,'--artifact-amd'),nv:cv(this.el,'--artifact-nv'),mono:cv(this.el,'--f-mono')};
+  this.packets.forEach(function(k){k.total=k.edges.reduce(function(s,id){return s+(self.edges[id]?self.edges[id].len:0)},0)});
+  this.draw();
+};
+Flow.prototype.drawEdge=function(e){
+  var c=this.ctx,p=e.p,on=!!this.active[e.id],acc=e.k==='acc'||on;
+  c.save();c.globalAlpha=e.off?.35:1;
+  c.strokeStyle=acc?this.col.acc:this.col.line;c.lineWidth=acc?2:1.4;c.setLineDash(e.k==='dash'||e.off?[5,4]:[]);
+  var q=p.slice();var L=q.length,last=q[L-1],prev=q[L-2],sl=seglen(prev,last),sh=Math.min(5,sl/2);
+  var end={x:last.x-(last.x-prev.x)/(sl||1)*sh,y:last.y-(last.y-prev.y)/(sl||1)*sh};q[L-1]=end;
+  c.beginPath();c.moveTo(q[0].x,q[0].y);
+  for(var i=1;i<q.length-1;i++){var r=Math.min(8,seglen(q[i-1],q[i])/2,seglen(q[i],q[i+1])/2);c.arcTo(q[i].x,q[i].y,q[i+1].x,q[i+1].y,r)}
+  c.lineTo(end.x,end.y);c.stroke();c.setLineDash([]);
+  var ang=Math.atan2(last.y-prev.y,last.x-prev.x),s=6.5;
+  c.fillStyle=c.strokeStyle;c.beginPath();c.moveTo(last.x,last.y);c.lineTo(last.x-s*Math.cos(ang-.45),last.y-s*Math.sin(ang-.45));c.lineTo(last.x-s*Math.cos(ang+.45),last.y-s*Math.sin(ang+.45));c.closePath();c.fill();
+  if(e.l){
+    var bi=1,bl=0;for(var j=1;j<p.length;j++){var l=seglen(p[j-1],p[j]);if(l>bl){bl=l;bi=j}}
+    var mx=(p[bi-1].x+p[bi].x)/2,my=(p[bi-1].y+p[bi].y)/2,fs=this.W<480?9.5:10.5;
+    c.font='600 '+fs+'px '+(this.col.mono||'monospace');var tw=c.measureText(e.l).width;
+    if(e.la==='r'){mx=mx+tw/2+8}
+    c.fillStyle=this.bg;c.fillRect(mx-tw/2-5,my-fs/2-4,tw+10,fs+8);
+    c.fillStyle=on?this.col.accInk:this.col.muted;c.textAlign='center';c.textBaseline='middle';c.fillText(e.l,mx,my+.5);
+  }
+  c.restore();
+};
+Flow.prototype.draw=function(){
+  var c=this.ctx,self=this;c.clearRect(0,0,this.W,this.H);
+  Object.keys(this.edges).forEach(function(k){self.drawEdge(self.edges[k])});
+  this.packets.forEach(function(k){var d=k.d,pt=null;for(var i=0;i<k.edges.length;i++){var e=self.edges[k.edges[i]];if(!e)continue;if(d<=e.len){pt=at(e.p,d);break}d-=e.len}
+    if(!pt)return;var col=k.color||self.col.acc;c.save();c.globalAlpha=.22;c.fillStyle=col;c.beginPath();c.arc(pt.x,pt.y,9,0,7);c.fill();c.globalAlpha=1;c.beginPath();c.arc(pt.x,pt.y,4.2,0,7);c.fill();c.restore()});
+  this.dirty=false;
+};
+Flow.prototype.tick=function(dt){
+  if(!this.visible)return;
+  if(!still()){
+    var self=this;
+    if(this.o.spawn){this.acc+=dt;var iv=this.o.every||1;while(this.acc>iv){this.acc-=iv;this.o.spawn(this)}}
+    if(this.packets.length){
+      this.packets.forEach(function(k){if(k.total==null)k.total=k.edges.reduce(function(s,id){return s+(self.edges[id]?self.edges[id].len:0)},0);k.d+=k.speed*dt});
+      var done=this.packets.filter(function(k){return k.d>=k.total});
+      this.packets=this.packets.filter(function(k){return k.d<k.total});
+      done.forEach(function(k){if(k.onDone)k.onDone()});
+      this.dirty=true;
+    }
+  }
+  if(this.dirty)this.draw();
+};
+Flow.prototype.clear=function(){this.packets=[];this.active={};this.run=null;$$('[data-node]',this.el).forEach(function(n){n.classList.remove('is-on','is-visited')});this.dirty=true};
+function runSeq(flow,seq,apply){
+  flow.clear();var tok={};flow.run=tok;var i=0;
+  function next(){
+    if(flow.run!==tok)return;
+    if(i>=seq.length){apply(null,true);return}
+    var st=seq[i++],node=st[0],edge=st[1];
+    function done(){if(flow.run!==tok)return;$$('[data-node]',flow.el).forEach(function(n){if(n.classList.contains('is-on')){n.classList.remove('is-on');n.classList.add('is-visited')}});var n=$('[data-node="'+node+'"]',flow.el);if(n)n.classList.add('is-on');flow.dirty=true;apply(st,false);setTimeout(next,RM.matches?1100:420)}
+    if(edge){flow.active[edge]=1;flow.dirty=true}
+    if(edge&&!RM.matches){flow.packets.push({edges:[edge],d:0,speed:230,onDone:done})}else setTimeout(done,edge?400:0);
+  }
+  next();
+}
+function markSteps(lists,id){lists.forEach(function(l){$$('li',l).forEach(function(li){var on=li.dataset.i===String(id);li.classList.toggle('is-on',on);if(on)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current')})})}
+function pressGroup(btns,b){btns.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}
+
+/* ---------- 01 overview ---------- */
+var ovEl=$('#flowOv');
+var ov=new Flow(ovEl,[
+  {id:'in',f:'users',t:'portail',s:'b-t',fo:-12,to:-12},
+  {id:'out',f:'portail',t:'users',s:'t-b',fo:12,to:12,k:'dash',l:'RÉPONSE',la:'r'},
+  {id:'auth',f:'portail',t:'identite',s:'l-r'},
+  {id:'route',f:'portail',t:'routage',s:'b-t'},
+  {id:'reg',f:'registre',t:'routage',s:'b-r'},
+  {id:'toA',f:'routage',t:'amd',s:'b-t',k:'acc',fo:-24},
+  {id:'toN',f:'routage',t:'nv',s:'b-t',k:'acc',fo:24},
+  {id:'dA',f:'amd',t:'data',s:'b-t',al:1},
+  {id:'dN',f:'nv',t:'data',s:'b-t',al:1}
+],{every:1.1,spawn:function(f){var a=Math.random()<.5;f.packets.push({edges:['in','route',a?'toA':'toN'],d:0,speed:170,color:a?f.col.amd:f.col.nv})}});
+var ovNodes=$$('[data-node]',ovEl),ovLis=$$('.ov-list li');
+function ovHl(id,on){ovLis.forEach(function(li){if((li.dataset.for||'').split(' ').indexOf(id)>-1)li.classList.toggle('is-hl',on)})}
+function ovSel(id){ovNodes.forEach(function(n){var s=n.dataset.node===id&&n.getAttribute('aria-pressed')!=='true';n.setAttribute('aria-pressed',String(s));n.classList.toggle('is-on',s)});ovLis.forEach(function(li){li.classList.remove('is-hl')});var sel=ovNodes.filter(function(n){return n.getAttribute('aria-pressed')==='true'})[0];if(sel)ovHl(sel.dataset.node,true)}
+ovNodes.forEach(function(n){n.addEventListener('click',function(){ovSel(n.dataset.node)});n.addEventListener('mouseenter',function(){ovHl(n.dataset.node,true)});n.addEventListener('mouseleave',function(){if(n.getAttribute('aria-pressed')!=='true')ovHl(n.dataset.node,false)})});
+ovLis.forEach(function(li){li.addEventListener('mouseenter',function(){(li.dataset.for||'').split(' ').forEach(function(id){var n=$('[data-node="'+id+'"]',ovEl);if(n)n.classList.add('is-hl')})});li.addEventListener('mouseleave',function(){ovNodes.forEach(function(n){n.classList.remove('is-hl')})})});
+
+/* ---------- filters ---------- */
+var FM={hw:'#mxHw',sw:'#mxSw',uc:'#mxUc'};
+$$('[data-filter]').forEach(function(g){var btns=$$('.chip',g),mx=$(FM[g.dataset.filter]);btns.forEach(function(b){b.addEventListener('click',function(){pressGroup(btns,b);var f=b.dataset.f;$$('.mx-row',mx).forEach(function(r){var t=(r.dataset.t||'').split(' ');r.classList.toggle('is-dim',f!=='all'&&t.indexOf(f)<0)})})})});
+
+/* ---------- 04 LLMaaS ---------- */
+var msgs=$$('#seq .seq-msg'),lsteps=$$('#llmSteps li'),actors=['Application','Passerelle','Identité','Routeur','Inférence','Mesure'];
+var cur=0,deny=false,playing=false,ltimer=null,playBtn=$('#llmPlay'),denyBtn=$('#llmDeny'),lstat=$('#llmStatus'),lmob=$('#llmMob');
+msgs.forEach(function(m){var l=$('.lbl',m);m._t=l.lastChild.textContent});
+function lset(i){
+  cur=i;
+  msgs.forEach(function(m){var k=+m.dataset.i,l=$('.lbl',m);m.classList.toggle('is-on',k<=i);m.classList.toggle('is-stop',deny&&k===3&&i>=3);m.classList.toggle('is-muted',deny&&k>3);l.lastChild.textContent=(deny&&k===3)?'REFUSÉ':m._t;m.classList.remove('is-cur');if(k===i&&!RM.matches){void m.offsetWidth;m.classList.add('is-cur')}});
+  lsteps.forEach(function(li){var k=+li.dataset.i;li.classList.toggle('is-on',k===i&&!(deny&&k===3));li.classList.toggle('is-done',k<i);li.classList.toggle('is-stop',deny&&k===3&&i>=3);if(k===i)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current')});
+  if(!i){lstat.textContent='Cliquez une étape ou lancez la requête.';lmob.innerHTML='<b>1</b> · Application → Passerelle · REQUÊTE API';return}
+  var m=msgs[i-1],h=$('h3,h4',lsteps[i-1]).textContent;
+  if(deny&&i===3)lstat.innerHTML='<b>Étape 3 / 9</b> · requête refusée : quota dépassé, message explicite renvoyé.';
+  else lstat.innerHTML='<b>Étape '+i+' / 9</b> · '+h;
+  lmob.innerHTML='<b>'+i+'</b> · '+actors[m.dataset.from-1]+' → '+actors[m.dataset.to-1]+' · '+$('.lbl',m).lastChild.textContent;
+}
+function lstop(){playing=false;clearTimeout(ltimer);playBtn.innerHTML='Lancer la requête <span class="arr" aria-hidden="true">→</span>'}
+function ltick(){if(!playing)return;if(paused){ltimer=setTimeout(ltick,300);return}var max=deny?3:9;if(cur>=max){lstop();playBtn.innerHTML='Relancer la requête <span class="arr" aria-hidden="true">→</span>';return}lset(cur+1);ltimer=setTimeout(ltick,RM.matches?1600:1350)}
+playBtn.addEventListener('click',function(){if(playing){lstop();return}var max=deny?3:9;if(cur>=max)lset(0);playing=true;playBtn.textContent='Pause';ltick()});
+denyBtn.addEventListener('click',function(){deny=!deny;denyBtn.setAttribute('aria-pressed',String(deny));lstop();lset(0)});
+$('#llmReset').addEventListener('click',function(){lstop();lset(0)});
+function lpick(i){lstop();if(deny&&i>3){deny=false;denyBtn.setAttribute('aria-pressed','false')}lset(i)}
+msgs.forEach(function(m){m.addEventListener('click',function(){lpick(+m.dataset.i)})});
+lsteps.forEach(function(li){li.tabIndex=0;li.setAttribute('role','button');li.addEventListener('click',function(){lpick(+li.dataset.i)});li.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();lpick(+li.dataset.i)}})});
+
+/* ---------- 05 GPUaaS ---------- */
+var gpu=new Flow($('#flowGpu'),[
+  {id:'qko',f:'soumise',t:'refusee',s:'r-l',l:'QUOTA DÉPASSÉ'},
+  {id:'qok',f:'soumise',t:'file',s:'b-t',l:'QUOTA OK'},
+  {id:'place',f:'file',t:'placee',s:'b-t',k:'acc',l:'GPU COMPATIBLE'},
+  {id:'start',f:'placee',t:'exec',s:'b-t',l:'DÉMARRAGE'},
+  {id:'ok',f:'exec',t:'terminee',s:'b-t',l:'SUCCÈS'},
+  {id:'prio',f:'exec',t:'preemptee',s:'r-b',k:'dash',l:'PRIORITÉ'},
+  {id:'requeue',f:'preemptee',t:'file',s:'t-r',k:'dash',l:'REMISE EN FILE'},
+  {id:'err',f:'exec',t:'echec',s:'l-t',l:'ERREUR'}
+]);
+var GS={soumise:1,refusee:2,file:3,placee:4,exec:5,preemptee:6,terminee:7,echec:7};
+var GT={soumise:'Demande soumise : offre du catalogue, image et données choisies.',refusee:'Refusée : hors quota, tenant notifié sans consommer de ressource.',file:"En file d'attente : ordre par priorité et équité entre tenants.",placee:"Placée sur un nœud dont la pile GPU correspond à l'image (ROCm ou CUDA).",exec:'En exécution : GPU dédiés ou partagés, données autorisées montées.',preemptee:'Préemptée : une demande plus prioritaire arrive, état sauvegardé.',terminee:'Terminée : GPU libérés, usage facturé.',echec:'En échec : journaux et métriques conservés pour le diagnostic.'};
+var SC={ok:[['soumise'],['file','qok'],['placee','place'],['exec','start'],['terminee','ok']],
+ preempt:[['soumise'],['file','qok'],['placee','place'],['exec','start'],['preemptee','prio'],['file','requeue'],['placee','place'],['exec','start'],['terminee','ok']],
+ deny:[['soumise'],['refusee','qko']],
+ fail:[['soumise'],['file','qok'],['placee','place'],['exec','start'],['echec','err']]};
+var gbtns=$$('[data-scn]'),gstat=$('#gpuStatus'),gsteps=$('#gpuSteps');
+$$('li',gsteps).forEach(function(li){li.style.cursor='default'});
+gbtns.forEach(function(b){b.addEventListener('click',function(){pressGroup(gbtns,b);var n=0,tot=SC[b.dataset.scn].length;runSeq(gpu,SC[b.dataset.scn],function(st,end){if(end){gstat.innerHTML='<b>Scénario terminé.</b> Choisissez-en un autre ou relancez-le.';return}n++;markSteps([gsteps],GS[st[0]]);gstat.innerHTML='<b>'+n+' / '+tot+'</b> · '+GT[st[0]]})})});
+
+/* ---------- 06 RAG ---------- */
+var rag=new Flow($('#flowRag'),function(){
+  if(MOB.matches)return[
+    {id:'a1',f:'src',t:'ing',s:'b-t'},{id:'a2',f:'ing',t:'vec',s:'b-t'},{id:'a3',f:'vec',t:'idx',s:'b-t'},
+    {id:'b1',f:'app',t:'orch',s:'b-t'},
+    {id:'b2',f:'orch',t:'idx',s:'l-r',fo:8,to:8,m:.4},
+    {id:'b3',f:'idx',t:'orch',s:'r-l',k:'dash',fo:-8,to:-8,m:.4},
+    {id:'b4',f:'orch',t:'llm',s:'b-t',k:'acc'},
+    {id:'b5',f:'llm',t:'app',s:'r-r',k:'dash',d:10}];
+  return[
+    {id:'a1',f:'src',t:'ing',s:'r-l'},{id:'a2',f:'ing',t:'vec',s:'r-l'},{id:'a3',f:'vec',t:'idx',s:'r-l'},
+    {id:'b1',f:'app',t:'orch',s:'r-l'},
+    {id:'b2',f:'orch',t:'idx',s:'t-b',fo:-30,to:-30,m:.42,l:'RECHERCHE'},
+    {id:'b3',f:'idx',t:'orch',s:'b-t',k:'dash',fo:30,to:30,m:.6,l:'CONTEXTE'},
+    {id:'b4',f:'orch',t:'llm',s:'r-l',k:'acc',l:'PROMPT ENRICHI'},
+    {id:'b5',f:'llm',t:'app',s:'b-b',k:'dash',d:24,l:'RÉPONSE CITÉE'}];
+});
+MOB.addEventListener&&MOB.addEventListener('change',function(){rag.layout()});
+var RS={A:[['src',null,'A1'],['ing','a1','A2'],['vec','a2','A3'],['idx','a3','A4']],B:[['app',null,'B1'],['orch','b1','B1'],['idx','b2','B2'],['orch','b3','B3'],['llm','b4','B4'],['app','b5','B5']]};
+var rbtns=$$('[data-rag]'),rstat=$('#ragStatus'),rlists=[$('#ragA'),$('#ragB')];
+rbtns.forEach(function(b){b.addEventListener('click',function(){pressGroup(rbtns,b);runSeq(rag,RS[b.dataset.rag],function(st,end){if(end){rstat.innerHTML='<b>Parcours terminé.</b>';return}markSteps(rlists,st[2]);var li=$('li[data-i="'+st[2]+'"]',b.dataset.rag==='A'?rlists[0]:rlists[1]);rstat.innerHTML='<b>'+st[2]+'</b> · '+$('h3,h4',li).textContent})})});
+
+/* ---------- 08a simulator ---------- */
+var S={id:true,loc:{amd:true,nv:true},var:{amd:true,nv:true},mem:{amd:true,nv:true}},sim=$('#sim'),out=$('#simOut');
+var FN={loc:'Localisation',var:'Variante qualifiée',mem:'Mémoire suffisante'},PN={amd:'AMD',nv:'NVIDIA'};
+function simUpd(){
+  $$('.tg',sim).forEach(function(b){var k=b.dataset.k,p=b.dataset.p,v=p?S[k][p]:S[k];b.setAttribute('aria-pressed',String(v));b.textContent=p?(v?'✓':'✕'):(v?'✓ conforme':'✕ refusée')});
+  var el=function(p){return S.id&&S.loc[p]&&S.var[p]&&S.mem[p]},a=el('amd'),n=el('nv');
+  var why=function(p){return ['loc','var','mem'].filter(function(k){return !S[k][p]}).map(function(k){return FN[k].toLowerCase()}).join(', ')};
+  $('[data-dec="amd"]',sim).classList.toggle('is-off',!a);$('[data-dec="nv"]',sim).classList.toggle('is-off',!n);
+  var fb=S.id&&!a&&!n;$('[data-dec="fb"]',sim).classList.toggle('is-off',!fb);$('[data-dec="fb"]',sim).classList.toggle('is-on',fb);
+  $('[data-dec="amd"]',sim).classList.toggle('is-on',a&&!n);$('[data-dec="nv"]',sim).classList.toggle('is-on',n&&!a);
+  sim.classList.toggle('no-score',!a&&!n);out.classList.toggle('is-warn',!S.id||fb);
+  if(!S.id)out.innerHTML='<b>Requête refusée à la passerelle.</b> Sans identité valide ni quota disponible, aucun pool n\u2019est évalué.';
+  else if(a&&n)out.innerHTML='<b>Deux pools éligibles.</b> Ils sont notés selon leur état du moment ; la passerelle applique ensuite ses règles et pondérations (voir le zoom).';
+  else if(a||n){var ok=a?'amd':'nv',ko=a?'nv':'amd';out.innerHTML='<b>Seul le pool '+PN[ok]+' passe les filtres.</b> Le pool '+PN[ko]+' est écarté ('+why(ko)+') ; la notation ne départage plus que les serveurs du pool '+PN[ok]+'.'}
+  else out.innerHTML='<b>Aucun pool ne passe les filtres.</b> Le repli s\u2019applique : mise en file d\u2019attente ou débordement vers le cloud.';
+}
+$$('.tg',sim).forEach(function(b){b.addEventListener('click',function(){var k=b.dataset.k,p=b.dataset.p;if(p)S[k][p]=!S[k][p];else S[k]=!S[k];simUpd()})});
+simUpd();
+
+/* ---------- 08d zoom ---------- */
+var W8=70,upA=true,upN=true,hist=[],wIn=$('#weight');
+var zm=new Flow($('#flowZm'),function(){var e=[{id:'rg',f:'req',t:'gw',s:'b-t'},
+  {id:'gA',f:'gw',t:'ipA',s:'b-t',k:'acc',fo:-28,l:upA?(upN?'EX. '+W8+' %':'100 %'):'INDISPONIBLE',off:!upA},
+  {id:'gN',f:'gw',t:'ipN',s:'b-t',k:'acc',fo:28,l:upN?(upA?'EX. '+(100-W8)+' %':'100 %'):'INDISPONIBLE',off:!upN}];
+  ['A','N'].forEach(function(P){var lo=P==='A'?'a':'n';e.push({id:'p'+P,f:'ip'+P,t:'ep'+P,s:'b-t'});[1,2,3].forEach(function(i){e.push({id:lo+i,f:'ep'+P,t:lo+i,s:'b-t',k:i===2?'acc':undefined})})});return e},
+  {every:.42,spawn:function(f){if(!upA&&!upN)return;var a=upA&&(!upN||Math.random()*100<W8);f.packets.push({edges:['rg',a?'gA':'gN',a?'pA':'pN',a?'a2':'n2'],d:0,speed:300,color:a?f.col.amd:f.col.nv,onDone:function(){hist.push(a?1:0);if(hist.length>100)hist.shift();zoomTally()}})}});
+function zoomTally(){var t=$('#tally');if(!t)return;
+  if(!upA&&!upN){t.innerHTML='<b>Aucun pool disponible</b> : repli vers le cloud ou mise en file d\u2019attente.';return}
+  if(still()){t.innerHTML='Animation en pause · pondération : <b>'+(upA?(upN?W8:100):0)+' % AMD</b> / <b>'+(upN?(upA?100-W8:100):0)+' % NVIDIA</b>.';return}
+  var n=hist.length;if(!n){t.textContent='Simulation en cours…';return}var a=hist.reduce(function(s,x){return s+x},0);
+  t.innerHTML='Sur les <b>'+n+'</b> dernières requêtes simulées : <b>'+a+'</b> vers AMD, <b>'+(n-a)+'</b> vers NVIDIA.';}
+function zoomUpd(){W8=+wIn.value;$('#wA').textContent=W8+' % AMD';$('#wN').textContent=(100-W8)+' % NVIDIA';wIn.setAttribute('aria-valuetext',W8+' % vers AMD, '+(100-W8)+' % vers NVIDIA');
+  $('#poolA').classList.toggle('is-down',!upA);$('#poolN').classList.toggle('is-down',!upN);wIn.disabled=!(upA&&upN);zm.layout();zoomTally()}
+wIn.addEventListener('input',function(){hist=[];zoomUpd()});
+$('#downA').addEventListener('click',function(){upA=!upA;this.setAttribute('aria-pressed',String(upA));this.textContent=upA?'Pool AMD disponible':'Pool AMD indisponible';hist=[];zoomUpd()});
+$('#downN').addEventListener('click',function(){upN=!upN;this.setAttribute('aria-pressed',String(upN));this.textContent=upN?'Pool NVIDIA disponible':'Pool NVIDIA indisponible';hist=[];zoomUpd()});
+zoomTally();
+
+/* ---------- 09 decisions ---------- */
+var dcards=$$('#decs .dcard');
+function decUpd(){var n=dcards.filter(function(c){return c.classList.contains('is-ok')}).length;$('#decBar').style.width=(n/dcards.length*100)+'%';$('#decStatus').innerHTML='<b>'+n+'</b> / '+dcards.length+' décisions validées'}
+dcards.forEach(function(c){var b=$('.tg',c);b.addEventListener('click',function(){var v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(v));b.textContent=v?'✓ Validé':'Marquer comme validé';c.classList.toggle('is-ok',v);decUpd()})});
+
+/* ---------- hero scene ---------- */
+var hc=$('#heroCanvas'),hx=hc.getContext('2d'),HS={pk:[],acc:0};
+function heroLayout(){
+  var r=hc.getBoundingClientRect();if(!r.width)return;var dpr=Math.min(2,window.devicePixelRatio||1),W=r.width,H=r.height;
+  hc.width=Math.round(W*dpr);hc.height=Math.round(H*dpr);hx.setTransform(dpr,0,0,dpr,0,0);
+  var port=W<560;HS.W=W;HS.H=H;HS.port=port;
+  var el=hc.parentElement;HS.c={ink:cv(el,'--artifact-ink'),muted:cv(el,'--artifact-muted'),rule:cv(el,'--artifact-rule'),rs:cv(el,'--artifact-rule-strong'),acc:cv(el,'--artifact-accent'),amd:cv(el,'--artifact-amd'),nv:cv(el,'--artifact-nv'),bg:cv(el,'--artifact-surface'),mono:cv(el,'--f-mono'),txt:cv(el,'--f-text')};
+  var pools;
+  if(!port){
+    HS.entry={x:W*.05,y:H*.5-30,w:Math.max(96,W*.16),h:60};
+    HS.ctl={x:W*.32,y:H*.5-84,w:Math.max(120,W*.22),h:168};
+    var px=W*.64,pw=W*.32;pools=[{n:'Pool AMD · ROCm',c:'amd',x:px,y:H*.07,w:pw,h:H*.4},{n:'Pool NVIDIA · CUDA',c:'nv',x:px,y:H*.53,w:pw,h:H*.4}];
+  }else{
+    HS.entry={x:W*.28,y:H*.05,w:W*.44,h:46};
+    HS.ctl={x:W*.14,y:H*.24,w:W*.72,h:H*.24};
+    pools=[{n:'Pool AMD · ROCm',c:'amd',x:W*.05,y:H*.6,w:W*.425,h:H*.35},{n:'Pool NVIDIA · CUDA',c:'nv',x:W*.525,y:H*.6,w:W*.425,h:H*.35}];
+  }
+  pools.forEach(function(p){var old=(HS.pools||[]).filter(function(o){return o.c===p.c})[0];var top=p.y+28,gap=6,cols=4,rows=2,tw=(p.w-24-gap*(cols-1))/cols,th=Math.min(tw*.7,(p.h-40-gap)/rows);p.t=[];for(var i=0;i<cols*rows;i++){var cx=i%cols,cy=Math.floor(i/cols);p.t.push({x:p.x+12+cx*(tw+gap),y:top+cy*(th+gap),w:tw,h:th,heat:old?old.t[i].heat:(RM.matches?(i%3===0?.8:0):0)})}});
+  HS.pools=pools;HS.pk=[];heroDraw();
+}
+function heroPath(){var e=HS.entry,c=HS.ctl,pi=Math.random()<.5?0:1,p=HS.pools[pi],ti=Math.floor(Math.random()*p.t.length),t=p.t[ti],W=HS.W,H=HS.H;
+  var s=HS.port?{x:e.x+Math.random()*e.w,y:-6}:{x:-6,y:H*.18+Math.random()*H*.64};
+  var ec={x:e.x+e.w/2,y:e.y+e.h/2},cc={x:c.x+c.w/2,y:c.y+c.h/2+(Math.random()-.5)*c.h*.5},tc={x:t.x+t.w/2,y:t.y+t.h/2};
+  return{pts:[s,ec,cc,tc],pool:pi,tile:ti,d:0,speed:HS.port?150:210,trail:[]}}
+function heroDraw(){
+  var c=HS.c,W=HS.W,H=HS.H,x=hx;if(!W)return;x.clearRect(0,0,W,H);
+  x.save();x.strokeStyle=c.rule;x.lineWidth=1;var g=28;x.globalAlpha=.55;for(var gx=g;gx<W;gx+=g){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,H);x.stroke()}for(var gy=g;gy<H;gy+=g){x.beginPath();x.moveTo(0,gy);x.lineTo(W,gy);x.stroke()}x.restore();
+  var e=HS.entry,k=HS.ctl;
+  x.save();x.strokeStyle=c.rs;x.setLineDash([4,5]);x.lineWidth=1.2;
+  x.beginPath();x.moveTo(e.x+e.w/2,e.y+e.h/2);x.lineTo(k.x+k.w/2,k.y+k.h/2);x.stroke();
+  HS.pools.forEach(function(p){x.beginPath();x.moveTo(k.x+k.w/2,k.y+k.h/2);x.lineTo(p.x+p.w/2,p.y+p.h/2);x.stroke()});x.restore();
+  function box(b,stroke,fill){x.save();x.fillStyle=fill||c.bg;x.strokeStyle=stroke;x.lineWidth=1.2;rr(x,b.x,b.y,b.w,b.h,8);x.fill();x.stroke();x.restore()}
+  function txt(t,X,Y,font,col,al){x.font=font;x.fillStyle=col;x.textAlign=al||'center';x.textBaseline='middle';x.fillText(t,X,Y)}
+  box(e,c.rs);txt('API unique',e.x+e.w/2,e.y+e.h/2-7,'600 14px '+c.txt,c.ink);txt('portail · tenants',e.x+e.w/2,e.y+e.h/2+11,'400 11px '+c.mono,c.muted);
+  box(k,c.acc);
+  var lines=['identité · quotas','registre de modèles','routage'];
+  if(HS.port){txt('Plan de contrôle commun',k.x+k.w/2,k.y+k.h*.3,'600 14px '+c.txt,c.ink);txt(lines.join(' · '),k.x+k.w/2,k.y+k.h*.66,'400 10.5px '+c.mono,c.muted)}
+  else{txt('Plan de contrôle',k.x+k.w/2,k.y+24,'600 14px '+c.txt,c.ink);lines.forEach(function(l,i){var yy=k.y+56+i*34;x.save();x.strokeStyle=c.rule;rr(x,k.x+12,yy-13,k.w-24,26,5);x.stroke();x.restore();txt(l,k.x+k.w/2,yy,'400 11px '+c.mono,i===2?c.acc:c.muted)})}
+  HS.pools.forEach(function(p){var col=c[p.c];box(p,c.rs);x.save();x.fillStyle=col;x.fillRect(p.x+12,p.y+13,8,8);x.restore();txt(p.n,p.x+26,p.y+17,'600 12px '+c.mono,c.ink,'left');
+    p.t.forEach(function(t){x.save();x.strokeStyle=c.rs;x.lineWidth=1;rr(x,t.x,t.y,t.w,t.h,4);x.stroke();if(t.heat>0.01){x.globalAlpha=Math.min(1,t.heat)*.85;x.fillStyle=col;rr(x,t.x+2,t.y+2,t.w-4,t.h-4,3);x.fill()}x.restore()})});
+  HS.pk.forEach(function(p){var col=p.seg>=2?c[HS.pools[p.pool].c]:c.acc;x.save();x.strokeStyle=col;x.lineCap='round';for(var i=1;i<p.trail.length;i++){x.globalAlpha=i/p.trail.length*.6;x.lineWidth=2.4;x.beginPath();x.moveTo(p.trail[i-1].x,p.trail[i-1].y);x.lineTo(p.trail[i].x,p.trail[i].y);x.stroke()}x.globalAlpha=1;x.fillStyle=col;x.beginPath();x.arc(p.pos.x,p.pos.y,3.6,0,7);x.fill();x.restore()});
+}
+function heroTick(dt){
+  if(!HS.W||!heroVis)return;
+  if(still()){if(HS.dirty){heroDraw();HS.dirty=false}return}
+  HS.acc+=dt;while(HS.acc>.38){HS.acc-=.38;HS.pk.push(heroPath())}
+  HS.pk.forEach(function(p){p.d+=p.speed*dt;var d=p.d,seg=0;for(var i=1;i<p.pts.length;i++){var l=seglen(p.pts[i-1],p.pts[i]);if(d<=l){seg=i;break}d-=l;seg=i}p.seg=seg;p.pos=at(p.pts,p.d);p.trail.push(p.pos);if(p.trail.length>10)p.trail.shift();p.total=p.total||plen(p.pts)});
+  HS.pk=HS.pk.filter(function(p){if(p.d>=p.total){HS.pools[p.pool].t[p.tile].heat=1;return false}return true});
+  HS.pools.forEach(function(p){p.t.forEach(function(t){t.heat=Math.max(0,t.heat-dt*.55)})});
+  heroDraw();
+}
+var heroVis=true;
+if('IntersectionObserver' in window)new IntersectionObserver(function(es){heroVis=es[0].isIntersecting},{}).observe(hc);
+if('ResizeObserver' in window)new ResizeObserver(heroLayout).observe(hc);else window.addEventListener('resize',heroLayout);
+heroLayout();
+
+/* ---------- loop, theme, print ---------- */
+var last=performance.now();
+function frame(now){var dt=Math.min(.05,(now-last)/1000);last=now;heroTick(dt);FLOWS.forEach(function(f){f.tick(dt)});requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+function relayAll(){heroLayout();FLOWS.forEach(function(f){f.layout()})}
+new MutationObserver(function(){setTimeout(relayAll,30)}).observe(root,{attributes:true,attributeFilter:['data-theme','class','style']});
+RM.addEventListener&&RM.addEventListener('change',function(){HS.dirty=true;relayAll();zoomTally()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(relayAll);
+window.addEventListener('beforeprint',relayAll);window.addEventListener('afterprint',relayAll);
+HS.dirty=true;
+})();
+</script>
+<script>
+  if (window.GleanBridge) {
+    window.GleanBridge.postMessage({ actionId: 'export-pdf', type: 'glean-add-menu', metadata: { label: 'Export as PDF', icon: 'export' } });
+    window.GleanBridge.onMessage('action', function (data) { if (data.actionId === 'export-pdf') window.print(); });
+  }
+  function prepareChartsForPrint() { if (typeof echarts === 'undefined') return; }
+  function cleanUpAfterPrint() { if (typeof echarts === 'undefined') return; }
+  window.addEventListener('beforeprint', prepareChartsForPrint);
+  window.addEventListener('afterprint', cleanUpAfterPrint);
+</script>
+</body>
+</html>

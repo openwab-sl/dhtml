@@ -15,9 +15,11 @@
       --artifact-blue: #0c5278;
       --artifact-blue-deep: #093b59;
       --artifact-orange: #e76b32;
+      --artifact-slate: #002B5B;
       --artifact-rule: #c9c2b5;
       --artifact-soft-orange: color-mix(in srgb, var(--artifact-orange) 13%, var(--artifact-paper-light));
       --artifact-soft-blue: color-mix(in srgb, var(--artifact-blue) 10%, var(--artifact-paper-light));
+      --artifact-soft-slate: color-mix(in srgb, var(--artifact-slate) 12%, var(--artifact-paper-light));
       --artifact-on-blue: #fffaf0;
       --artifact-width: 1160px;
       --artifact-serif: Georgia, "Times New Roman", serif;
@@ -91,12 +93,25 @@
     .search-wrap input:focus { border-color:var(--artifact-orange); box-shadow:0 0 0 2px var(--artifact-soft-orange); }
     .project-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; padding-top:18px; }
     .project-card { min-width:0; border:1px solid var(--artifact-rule); background:var(--artifact-paper-light); color:var(--artifact-ink); transition:border-color .18s ease, transform .18s ease; }
-    .project-card:hover { transform:translateY(-2px); border-color:var(--artifact-orange); }
+    .project-card:nth-child(3n + 1) { border-color:color-mix(in srgb, var(--artifact-orange) 38%, var(--artifact-rule)); background:var(--artifact-soft-orange); }
+    .project-card:nth-child(3n + 2) { border-color:color-mix(in srgb, var(--artifact-blue) 38%, var(--artifact-rule)); background:var(--artifact-soft-blue); }
+    .project-card:nth-child(3n) { border-color:color-mix(in srgb, var(--artifact-slate) 48%, var(--artifact-rule)); background:var(--artifact-soft-slate); }
+    .project-card:hover { transform:translateY(-2px); }
+    .project-card:nth-child(3n + 1):hover { border-color:var(--artifact-orange); }
+    .project-card:nth-child(3n + 2):hover { border-color:var(--artifact-blue); }
+    .project-card:nth-child(3n):hover { border-color:var(--artifact-slate); }
     .project-visual { position:relative; display:flex; align-items:flex-end; min-height:148px; padding:17px; overflow:hidden; background:var(--artifact-blue-deep); color:var(--artifact-on-blue); }
     .project-visual::before { content:""; position:absolute; width:145px; height:145px; right:-28px; top:-54px; border:1px solid color-mix(in srgb, var(--artifact-on-blue) 50%, transparent); border-radius:50%; }
     .project-visual::after { content:""; position:absolute; width:105px; height:105px; right:-7px; top:-34px; border:1px solid color-mix(in srgb, var(--artifact-orange) 85%, transparent); border-radius:50%; }
-    .project-visual.ai-visual { background:var(--artifact-orange); color:var(--artifact-ink); }
-    .project-visual.ai-visual .visual-caption { color:var(--artifact-ink); }
+    .project-card:nth-child(3n + 1) .project-visual { background:var(--artifact-orange); color:var(--artifact-ink); }
+    .project-card:nth-child(3n + 2) .project-visual { background:var(--artifact-blue-deep); color:var(--artifact-on-blue); }
+    .project-card:nth-child(3n) .project-visual { background:var(--artifact-slate); color:var(--artifact-on-blue); }
+    .project-card:nth-child(3n + 1) .visual-caption { color:var(--artifact-ink); }
+    .project-card:nth-child(3n + 2) .visual-caption,
+    .project-card:nth-child(3n) .visual-caption { color:var(--artifact-on-blue); }
+    .project-card:nth-child(3n + 1) .project-tag { background:var(--artifact-soft-orange); color:var(--artifact-ink); }
+    .project-card:nth-child(3n + 2) .project-tag { background:var(--artifact-soft-blue); color:var(--artifact-ink); }
+    .project-card:nth-child(3n) .project-tag { background:var(--artifact-soft-slate); color:var(--artifact-ink); }
     .visual-code { position:relative; z-index:1; font-family:var(--artifact-serif); font-size:38px; line-height:1; letter-spacing:-.07em; }
     .visual-caption { position:absolute; z-index:1; right:14px; bottom:15px; max-width:55%; color:var(--artifact-on-blue); font-size:9px; font-weight:800; letter-spacing:.14em; text-align:right; text-transform:uppercase; }
     .project-content { padding:17px 17px 15px; }
@@ -215,7 +230,7 @@
             <div class="work-title">
               <p class="section-kicker">À découvrir</p>
               <h2>Les présentations</h2>
-              <p class="work-subtitle">Des sujets IT et Dell, au fil des pages.</p>
+              <p class="work-subtitle">Pages à la racine, triées par date de dernière mise à jour.</p>
             </div>
             <div class="search-wrap">
               <label for="search">Trouver un sujet</label>
@@ -223,7 +238,84 @@
             </div>
           </div>
           <div class="project-grid" id="project-list">
-            <article class="project-card" data-glean-id="article-ai-storage" data-search="stockage ia intelligence artificielle données workloads accès gouvernance dell">
+            <article class="project-card" data-glean-id="article-powerstore-gen3-minisite" data-search="powerstore gen 3 stockage dell nvme châssis nœuds connectivité architecture modèles 1500 5500 9500">
+              <div class="project-visual ai-visual" aria-hidden="true">
+                <span class="visual-code">G3</span>
+                <span class="visual-caption">NVMe · Architecture</span>
+              </div>
+              <div class="project-content">
+                <span class="project-tag">Stockage · PowerStore</span>
+                <h3>PowerStore Gen 3 : 40 disques NVMe dans 3U</h3>
+                <p>Une synthèse visuelle de PowerStore Gen 3 : architecture, connectivité, modèles 1500, 5500 et 9500, déploiement et clustering.</p>
+                <div class="project-foot">
+                  <span class="project-meta">Mis à jour le 15 déc. 2026 · 12:02</span>
+                  <a class="source-link" href="./powerstore_gen3_minisite.html" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+                </div>
+              </div>
+            </article>
+            <article class="project-card" data-glean-id="article-dell-ai-factory-cadre-modulaire" data-search="dell ai factory cadre modulaire built to adapt fondations dimensionnement pilote production expansion gouvernance">
+              <div class="project-visual ai-visual" aria-hidden="true">
+                <span class="visual-code">MOD</span>
+                <span class="visual-caption">Pilote · Échelle</span>
+              </div>
+              <div class="project-content">
+                <span class="project-tag">IA · Architecture</span>
+                <h3>Conçu pour s’adapter : le cadre modulaire de la Dell AI Factory</h3>
+                <p>Une synthèse du cadre modulaire Dell AI Factory : fondations validées, leviers de dimensionnement et passage du pilote à l’échelle.</p>
+                <div class="project-foot">
+                  <span class="project-meta">Mis à jour le 15 déc. 2026 · 12:02</span>
+                  <a class="source-link" href="./dell-ai-factory-cadre-modulaire.html" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+                </div>
+              </div>
+            </article>
+            <article class="project-card" data-glean-id="article-dell-ai-factory-modular" data-search="dell ai factory architecture modulaire pilote inférence infrastructure calcul réseau stockage intelligence artificielle">
+              <div class="project-visual ai-visual" aria-hidden="true">
+                <span class="visual-code">AI</span>
+                <span class="visual-caption">Modularité · Évolutivité</span>
+              </div>
+              <div class="project-content">
+                <span class="project-tag">IA · Architecture</span>
+                <h3>Dell AI Factory — l’infrastructure qui grandit avec l’usage</h3>
+                <p>Une architecture modulaire pour faire évoluer l’infrastructure Dell AI Factory du pilote à l’inférence à l’échelle.</p>
+                <div class="project-foot">
+                  <span class="project-meta">Mis à jour le 13 déc. 2026 · 08:22</span>
+                  <a class="source-link" href="./dell_ai_factory_modular.html" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+                </div>
+              </div>
+            </article>
+            <article class="project-card" data-glean-id="article-moe-equilibrage-charge" data-search="moe mélange experts équilibrage charge routage files attente modèles ia">
+              <div class="project-visual ai-visual" aria-hidden="true">
+                <span class="visual-code">MoE</span>
+                <span class="visual-caption">Routage · Charge</span>
+              </div>
+              <div class="project-content">
+                <span class="project-tag">IA · Modèles</span>
+                <h3>Équilibrer la charge dans les modèles à mélange d’experts</h3>
+                <p>Explore le rôle du routeur, des files d’attente et des techniques d’équilibrage dans les modèles à mélange d’experts.</p>
+                <div class="project-foot">
+                  <span class="project-meta">Mis à jour le 9 déc. 2026 · 22:34</span>
+                  <a class="source-link" href="./moe_equilibrage_charge.html" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+                </div>
+              </div>
+            </article>
+
+            <article class="project-card" data-glean-id="article-ai-factory-multi-gpu-study" data-search="ai factory multi-gpu gpu amd nvidia architecture pools services intelligence artificielle">
+              <div class="project-visual ai-visual" aria-hidden="true">
+                <span class="visual-code">GPU</span>
+                <span class="visual-caption">AMD · NVIDIA</span>
+              </div>
+              <div class="project-content">
+                <span class="project-tag">IA · Infrastructure</span>
+                <h3>Un service d'IA, plusieurs piles GPU.</h3>
+                <p>Architecture multi-GPU qui unifie les services d’IA et route les charges entre des pools AMD et NVIDIA.</p>
+                <div class="project-foot">
+                  <span class="project-meta">Mis à jour le 9 déc. 2026 · 22:29</span>
+                  <a class="source-link" href="./ai-factory-multi-gpu-study.html" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
+                </div>
+              </div>
+            </article>
+
+<article class="project-card" data-glean-id="article-ai-storage" data-search="stockage ia intelligence artificielle données workloads accès gouvernance dell">
               <div class="project-visual ai-visual" aria-hidden="true">
                 <span class="visual-code">DATA</span>
                 <span class="visual-caption">Accès · Gouvernance</span>
@@ -233,7 +325,7 @@
                 <h3>Le stockage pour l’IA</h3>
                 <p>Choisir et faire évoluer le stockage pour les workloads d’IA, avec des données accessibles et gouvernées.</p>
                 <div class="project-foot">
-                  <span class="project-meta">Présentation · Dell AI Factory</span>
+                  <span class="project-meta">Mis à jour le 8 déc. 2026 · 15:11</span>
                   <a class="source-link" href="./storage_ai_factory.html" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
                 </div>
               </div>
@@ -248,7 +340,7 @@
                 <h3>Klique sur Dell AI Factory</h3>
                 <p>Le plan de contrôle de l’IA : orchestration des ressources, gouvernance et routage des modèles.</p>
                 <div class="project-foot">
-                  <span class="project-meta">12 séquences · Klique avec NVIDIA</span>
+                  <span class="project-meta">Mis à jour le 8 déc. 2026 · 08:00</span>
                   <a class="source-link" href="./klique-dell-ai-factory.html" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
                 </div>
               </div>
@@ -263,7 +355,7 @@
                 <h3>Dell PowerProtect &amp; Data Domain</h3>
                 <p>La cyber-résilience simplifiée : aperçu des solutions, de leur positionnement et de la gamme.</p>
                 <div class="project-foot">
-                  <span class="project-meta">Présentation publique</span>
+                  <span class="project-meta">Mis à jour le 8 déc. 2026 · 07:49</span>
                   <a class="source-link" href="./PowerProtect_DataDomain__public.html" target="_blank" rel="noopener noreferrer">Ouvrir ↗</a>
                 </div>
               </div>
@@ -284,7 +376,6 @@
               <p><a class="source-link" href="./bio.html">Découvrir mon parcours et mon CV ↗</a></p>
             </div>
           </section>
-          <div class="editor-note" data-glean-id="content-note"><strong>Petit point transparence :</strong> l’Index ne mentionnait que PowerProtect, mais l’inventaire du dossier fait aussi apparaître la présentation Klique. Les deux liens ci-dessus ouvrent directement les fichiers HTML du dossier.</div>
         </aside>
       </div>
     </main>

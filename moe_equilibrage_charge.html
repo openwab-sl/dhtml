@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="fr" data-type="software">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="glean-artifact-type" content="visual_content">
+<meta name="glean-artifact-type" content="web_design">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
+<meta name="description" content="Comprendre et simuler l’équilibrage de charge dans les modèles à mélange d’experts (MoE) : routeur, files d’attente, techniques d’équilibrage.">
+<meta property="og:title" content="Équilibrer la charge dans les modèles à mélange d’experts">
+<meta property="og:description" content="Routeur interactif, schéma en 5 étapes et mini-simulateur de files d’attente.">
+<meta name="theme-color" content="#0a0d12">
+<title>Équilibrer la charge dans les modèles à mélange d’experts</title>
+<style>
+:root{
+  --artifact-background:#f6f5f1; --artifact-surface:#fffdf8; --artifact-text-primary:#111418; --artifact-text-secondary:#565c66;
+  --artifact-border-light:#e2dfd6; --artifact-border-dark:#c6c1b5;
+  --artifact-accent:#c4520f; --artifact-accent-ink:#a8460c; --artifact-accent-contrast:#ffffff;
+  --artifact-accent-soft:color-mix(in srgb,#c4520f 12%,#f6f5f1);
+  --artifact-e1:#f28c28; --artifact-e2:#2f80ed; --artifact-e3:#1f9d6a; --artifact-e4:#d6455d;
+  --artifact-e5:#d4a017; --artifact-e6:#0ea5b7; --artifact-e7:#7a8699; --artifact-e8:#a0662b;
+  --artifact-negative:#d6455d; --artifact-positive:#1f9d6a;
+  --artifact-hero-bg:#0a0d12; --artifact-hero-text:#f3f4f6; --artifact-hero-muted:#a3abb6; --artifact-hero-line:#232b36; --artifact-hero-panel:#11161d;
+  --artifact-hero-accent:#ff8a3d; --artifact-hero-accent-ink:#111418;
+  --artifact-band-bg:#0f1318; --artifact-band-text:#f3f4f6; --artifact-band-muted:#a3abb6; --artifact-band-line:#252c35;
+  --artifact-nav-bg:color-mix(in srgb,#f6f5f1 88%,transparent);
+  --radius:14px; --radius-s:9px; --wrap:1180px; --pad:clamp(20px,5vw,56px); --nav-h:60px;
+  --font-sans:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-display:"Inter Tight","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-mono:"JetBrains Mono","SF Mono","Cascadia Code",Consolas,monospace;
+}
+html[data-theme='dark']{
+  --artifact-background:#0e1116; --artifact-surface:#151a21; --artifact-text-primary:#eef0f3; --artifact-text-secondary:#9aa3ae;
+  --artifact-border-light:#252c35; --artifact-border-dark:#363e49;
+  --artifact-accent:#ff8a3d; --artifact-accent-ink:#ffa366; --artifact-accent-contrast:#111418;
+  --artifact-accent-soft:color-mix(in srgb,#ff8a3d 14%,#0e1116);
+  --artifact-nav-bg:color-mix(in srgb,#0e1116 86%,transparent);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:var(--nav-h)}
+body{margin:0;background:var(--artifact-background);color:var(--artifact-text-primary);font-family:var(--font-sans);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:var(--wrap);margin:0 auto;padding-inline:var(--pad)}
+a{color:var(--artifact-accent-ink)}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--artifact-accent);color:var(--artifact-accent-contrast);padding:12px 16px;border-radius:var(--radius-s);text-decoration:none;font-weight:600}
+.skip:focus{top:12px}
+:focus-visible{outline:2px solid var(--artifact-accent);outline-offset:3px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;height:var(--nav-h);background:var(--artifact-nav-bg);color:var(--artifact-text-primary);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--artifact-border-light)}
+.nav .wrap{height:100%;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;letter-spacing:-.01em;color:var(--artifact-text-primary);text-decoration:none;min-height:44px}
+.brand-mark{display:grid;grid-template-columns:repeat(2,8px);gap:3px}
+.brand-mark i{width:8px;height:8px;border-radius:2px;display:block}
+.brand-mark i:nth-child(1){background:var(--artifact-e1)}.brand-mark i:nth-child(2){background:var(--artifact-e2)}.brand-mark i:nth-child(3){background:var(--artifact-e3)}.brand-mark i:nth-child(4){background:var(--artifact-e4)}
+.nav-links{display:flex;gap:4px;align-items:center}
+.nav-links a{font-size:14.5px;color:var(--artifact-text-secondary);text-decoration:none;padding:0 12px;min-height:44px;display:inline-flex;align-items:center;border-radius:8px;background-image:linear-gradient(var(--artifact-accent),var(--artifact-accent));background-size:0 1.5px;background-repeat:no-repeat;background-position:12px 70%;transition:color .2s,background-size .25s}
+.nav-links a:hover{color:var(--artifact-text-primary);background-size:calc(100% - 24px) 1.5px}
+
+/* buttons */
+.btn{font:600 15.5px/1 var(--font-sans);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:transform .15s ease,background-color .2s,border-color .2s,color .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn-primary{background:var(--artifact-accent);color:var(--artifact-accent-contrast)}
+.btn-primary:hover{background:var(--artifact-accent-ink)}
+.btn-ghost{background:transparent;color:var(--artifact-text-primary);border-color:var(--artifact-border-dark)}
+.btn-ghost:hover{border-color:var(--artifact-text-primary)}
+.btn .arr{transition:transform .2s}
+.btn:hover .arr{transform:translateX(3px)}
+
+/* hero */
+.hero{position:relative;min-height:calc(100vh - var(--nav-h));background:var(--artifact-hero-bg);color:var(--artifact-hero-text);display:flex;align-items:center;overflow:hidden;
+  background-image:radial-gradient(color-mix(in srgb,#ffffff 7%,transparent) 1px,transparent 1px);background-size:26px 26px}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:160px;background:linear-gradient(transparent,var(--artifact-hero-bg));pointer-events:none}
+.hero .wrap{position:relative;z-index:1;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:56px}
+.kicker{font-family:var(--font-mono);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--artifact-accent-ink);margin:0 0 18px}
+.hero .kicker{color:var(--artifact-hero-accent)}
+h1,h2,h3{font-family:var(--font-display);letter-spacing:-.025em;margin:0}
+h1{font-size:clamp(2.4rem,5.2vw,4.4rem);line-height:1.02;font-weight:700;margin-bottom:22px}
+.hero .lede{font-size:clamp(1.05rem,1.5vw,1.25rem);line-height:1.55;color:var(--artifact-hero-muted);max-width:34em;margin:0 0 18px}
+.fact{display:inline-flex;gap:10px;align-items:baseline;font-size:15px;color:var(--artifact-hero-text);border-top:1px solid var(--artifact-hero-line);padding-top:14px;margin:0 0 28px;max-width:34em}
+.fact b{font-family:var(--font-mono);color:var(--artifact-hero-accent);font-weight:600;white-space:nowrap}
+.hero .actions{display:flex;flex-wrap:wrap;gap:12px}
+.hero .btn-primary{background:var(--artifact-hero-accent);color:var(--artifact-hero-accent-ink)}
+.hero .btn-primary:hover{background:color-mix(in srgb,var(--artifact-hero-accent) 85%,#ffffff)}
+.hero .btn-ghost{color:var(--artifact-hero-text);border-color:var(--artifact-hero-line)}
+.hero .btn-ghost:hover{border-color:var(--artifact-hero-text)}
+.hero-visual{position:relative;display:flex;flex-direction:column;gap:12px}
+.hero-canvas-box{position:relative;width:100%;aspect-ratio:1.25/1;max-height:560px}
+#hero-canvas{width:100%;height:100%;display:block}
+.hero-controls{display:flex;gap:10px;flex-wrap:wrap}
+.chip-btn{font:600 13.5px/1 var(--font-sans);min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer;background:var(--artifact-hero-panel);color:var(--artifact-hero-text);border:1px solid var(--artifact-hero-line);transition:transform .15s,border-color .2s,background-color .2s}
+.chip-btn:hover{transform:translateY(-1px);border-color:var(--artifact-hero-muted)}
+.chip-btn:active{transform:translateY(1px)}
+.chip-btn[aria-pressed="true"]{border-color:var(--artifact-hero-accent);color:var(--artifact-hero-accent)}
+[data-enter]>.wrap>*>*{animation:enter .7s cubic-bezier(.2,.7,.2,1) both}
+[data-enter]>.wrap>*:first-child>*:nth-child(2){animation-delay:.08s}
+[data-enter]>.wrap>*:first-child>*:nth-child(3){animation-delay:.16s}
+[data-enter]>.wrap>*:first-child>*:nth-child(4){animation-delay:.24s}
+[data-enter]>.wrap>*:first-child>*:nth-child(5){animation-delay:.32s}
+[data-enter] .hero-visual>*{animation-delay:.2s}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* sections */
+main>section.screen{min-height:min(100vh,1000px);padding-block:clamp(64px,9vh,112px);display:flex;align-items:flex-start;border-bottom:1px solid var(--artifact-border-light)}
+main>section.screen>.wrap{width:100%}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:end;margin-bottom:clamp(28px,5vh,48px)}
+h2{font-size:clamp(1.9rem,3.6vw,3rem);line-height:1.06;font-weight:700}
+.sec-head p{margin:0;color:var(--artifact-text-secondary);font-size:17px;max-width:36em}
+
+/* router demo */
+.router{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.panel{background:var(--artifact-surface);color:var(--artifact-text-primary);border:1px solid var(--artifact-border-light);border-radius:var(--radius);padding:clamp(20px,3vw,32px)}
+.label{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--artifact-text-secondary);margin:0 0 14px}
+.tokens{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.tok{font:600 14px/1 var(--font-mono);min-width:64px;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer;background:var(--artifact-background);color:var(--artifact-text-primary);border:1px solid var(--artifact-border-dark);display:inline-flex;align-items:center;gap:8px;transition:transform .15s,border-color .2s,background-color .2s}
+.tok:hover{transform:translateY(-2px)}
+.tok:active{transform:translateY(1px)}
+.tok i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.tok[aria-pressed="true"]{border-color:var(--artifact-text-primary);background:var(--artifact-accent-soft)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--artifact-text-secondary)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.r0{background:var(--artifact-e1)}.r1{background:var(--artifact-e2)}.r2{background:var(--artifact-e3)}
+.bars{display:grid;gap:14px}
+.bar-row{display:grid;grid-template-columns:86px minmax(0,1fr) 56px;gap:14px;align-items:center;font-size:15px}
+.bar-row .name{font-weight:600}
+.bar-track{height:14px;border-radius:7px;background:var(--artifact-border-light);overflow:hidden}
+.bar-fill{height:100%;border-radius:7px;background:var(--artifact-border-dark);transition:width .45s cubic-bezier(.2,.7,.2,1),background-color .3s}
+.bar-row .val{font-family:var(--font-mono);font-size:14px;text-align:right;color:var(--artifact-text-secondary)}
+.bar-row.is-top .val{color:var(--artifact-text-primary);font-weight:600}
+.bar-row.is-top .name::after{content:" ✓";color:var(--artifact-accent-ink)}
+.weights{margin-top:24px;padding-top:18px;border-top:1px solid var(--artifact-border-light);font-size:15.5px;color:var(--artifact-text-secondary)}
+.weights strong{color:var(--artifact-text-primary);font-family:var(--font-mono);font-weight:600}
+
+/* steps */
+.steps{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.steps-line{position:absolute;left:3%;right:3%;top:30px;height:2px;background:var(--artifact-border-dark);overflow:hidden;border-radius:2px}
+.steps-line::after{content:"";position:absolute;top:0;left:-20%;width:20%;height:100%;background:linear-gradient(90deg,transparent,var(--artifact-accent),transparent)}
+.steps-line.run::after{animation:pulse 1.6s ease-in-out 2}
+@keyframes pulse{from{left:-20%}to{left:100%}}
+.step{position:relative;text-align:left;cursor:pointer;font:inherit;color:var(--artifact-text-primary);background:var(--artifact-surface);border:1px solid var(--artifact-border-light);border-radius:var(--radius);padding:18px 18px 20px;display:flex;flex-direction:column;gap:12px;transition:transform .2s,border-color .2s,box-shadow .2s;min-height:280px}
+.step:hover{transform:translateY(-2px);border-color:var(--artifact-border-dark)}
+.step.is-active{border-color:var(--artifact-accent)}
+.step-num{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:700 13px/1 var(--font-mono);background:var(--artifact-text-primary);color:var(--artifact-background)}
+.step.is-active .step-num{background:var(--artifact-accent);color:var(--artifact-accent-contrast)}
+.step h3{font-size:17px;line-height:1.25;letter-spacing:-.01em}
+.step p{margin:0;font-size:14.5px;line-height:1.5;color:var(--artifact-text-secondary)}
+.mini{height:64px;display:flex;align-items:flex-end;gap:5px;margin-top:auto}
+.mini.rows{flex-direction:column;align-items:stretch;justify-content:flex-end;gap:5px}
+.mini.rows span{display:flex;gap:4px}
+.mini.rows i{flex:1;height:12px;border-radius:3px}
+.mini .q{flex:1;border-radius:4px 4px 2px 2px;transition:height .5s}
+.mini .node{width:54px;height:54px;border-radius:50%;border:2px solid var(--artifact-accent);display:grid;place-items:center;font:700 11px/1 var(--font-mono);color:var(--artifact-accent-ink);margin:0 auto}
+.mini .sum{font:700 40px/1 var(--font-display);color:var(--artifact-text-primary);margin:0 auto}
+.mini .lane{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.mini .lane b{display:block;width:100%;border-radius:4px;transform-origin:bottom;transform:scaleY(.25)}
+.step.is-active .mini .lane b,.step:hover .mini .lane b{animation:grow 3s ease-in-out infinite}
+.mini .lane:nth-child(2) b{animation-duration:2.6s!important}.mini .lane:nth-child(3) b{animation-duration:2.8s!important}.mini .lane:nth-child(4) b{animation-duration:2.5s!important}
+@keyframes grow{0%{transform:scaleY(.2)}50%{transform:scaleY(1)}100%{transform:scaleY(.2)}}
+.c1{background:var(--artifact-e1)}.c2{background:var(--artifact-e2)}.c3{background:var(--artifact-e3)}.c4{background:var(--artifact-e4)}
+
+/* simulator */
+.sim{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.controls{display:grid;gap:22px}
+.ctrl label,.ctrl .clabel{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;font-weight:600;margin-bottom:8px}
+.ctrl output{font-family:var(--font-mono);font-weight:600;color:var(--artifact-accent-ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;font:600 13.5px/1.2 var(--font-sans);min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--artifact-border-dark);background:var(--artifact-surface);color:var(--artifact-text-primary);cursor:pointer;transition:transform .15s,border-color .2s,background-color .2s}
+.seg button:hover{transform:translateY(-1px)}
+.seg button:active{transform:translateY(1px)}
+.seg button[aria-pressed="true"]{background:var(--artifact-text-primary);color:var(--artifact-background);border-color:var(--artifact-text-primary)}
+input[type=range]{width:100%;accent-color:var(--artifact-accent);min-height:44px;margin:0}
+.ctrl.is-off{opacity:.45}
+.sim-stage{display:grid;gap:16px}
+.sim-canvas-box{position:relative;height:clamp(300px,46vh,420px);background:var(--artifact-surface);color:var(--artifact-text-primary);border:1px solid var(--artifact-border-light);border-radius:var(--radius);padding:16px}
+#sim-canvas{width:100%;height:100%;display:block}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{border-top:2px solid var(--artifact-border-dark);padding-top:10px}
+.metric.is-bad{border-top-color:var(--artifact-negative)}
+.metric.is-good{border-top-color:var(--artifact-positive)}
+.metric .v{font:700 clamp(1.5rem,2.6vw,2.1rem)/1.1 var(--font-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.metric .k{font-size:13.5px;color:var(--artifact-text-secondary);line-height:1.35;margin-top:4px}
+.sim-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* memory band */
+.band{background:var(--artifact-band-bg)!important;color:var(--artifact-band-text);border-bottom-color:var(--artifact-band-line)!important}
+.band .kicker{color:var(--artifact-hero-accent)}
+.band .sec-head p,.band p{color:var(--artifact-band-muted)}
+.bignums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,64px);margin:clamp(12px,3vh,32px) 0 clamp(28px,5vh,48px)}
+.bignum .n{font:700 clamp(4.5rem,13vw,10rem)/.9 var(--font-display);letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--artifact-band-text)}
+.bignum .n small{font-size:.32em;letter-spacing:-.02em;margin-left:.12em;color:var(--artifact-band-muted)}
+.bignum.hot .n{color:var(--artifact-hero-accent)}
+.bignum .t{margin-top:14px;font-size:17px;color:var(--artifact-band-muted);max-width:22em;border-top:1px solid var(--artifact-band-line);padding-top:12px}
+.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,64px)}
+.two-col p{margin:0;font-size:16.5px}
+.two-col p strong{color:var(--artifact-band-text)}
+
+/* techniques */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{background:var(--artifact-surface);color:var(--artifact-text-primary);border:1px solid var(--artifact-border-light);border-radius:var(--radius);padding:clamp(20px,2.6vw,30px);display:flex;flex-direction:column;gap:14px;transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-2px);border-color:var(--artifact-border-dark)}
+.card .when{font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--artifact-accent-ink)}
+.card h3{font-size:clamp(1.2rem,1.8vw,1.45rem);line-height:1.2}
+.card p{margin:0;color:var(--artifact-text-secondary);font-size:15.5px}
+.card .btn{align-self:flex-start;margin-top:auto;min-height:44px;padding:0 18px;font-size:14.5px}
+.diag{height:54px;display:flex;align-items:flex-end;gap:6px}
+.diag b{flex:1;border-radius:4px 4px 2px 2px;display:block}
+.diag .capline{position:relative}
+.diag-wrap{position:relative}
+.diag-wrap .cap{position:absolute;left:0;right:0;border-top:2px dashed var(--artifact-accent);top:22px}
+
+/* nuances + close */
+.nuances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,56px)}
+.nuance{border-top:1px solid var(--artifact-border-dark);padding-top:18px}
+.nuance .no{font:700 14px/1 var(--font-mono);color:var(--artifact-accent-ink)}
+.nuance h3{font-size:1.3rem;margin:10px 0 10px;line-height:1.2}
+.nuance p{margin:0;color:var(--artifact-text-secondary)}
+.close{background:var(--artifact-hero-bg)!important;color:var(--artifact-hero-text);align-items:center!important;border-bottom:0!important}
+.close .statement{font:700 clamp(2.4rem,6.6vw,5.6rem)/1.02 var(--font-display);letter-spacing:-.035em;margin:0 0 36px;max-width:14em}
+.close .statement em{font-style:normal;color:var(--artifact-hero-accent)}
+.close .kicker{color:var(--artifact-hero-accent)}
+.close .btn-primary{background:var(--artifact-hero-accent);color:var(--artifact-hero-accent-ink)}
+
+footer{background:var(--artifact-hero-bg);color:var(--artifact-hero-muted);border-top:1px solid var(--artifact-hero-line);padding:40px 0 48px;font-size:14px}
+footer .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px}
+footer h2{font-size:15px;letter-spacing:0;color:var(--artifact-hero-text);margin-bottom:12px;font-family:var(--font-sans)}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+footer a{color:var(--artifact-hero-text);text-decoration:none;display:inline-flex;align-items:center;min-height:36px;background-image:linear-gradient(var(--artifact-hero-accent),var(--artifact-hero-accent));background-size:0 1px;background-repeat:no-repeat;background-position:0 85%;transition:background-size .25s}
+footer a:hover{background-size:100% 1px}
+footer .credit{margin-top:28px;padding-top:18px;border-top:1px solid var(--artifact-hero-line)}
+
+@media screen and (max-width:1024px){
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .steps-line{display:none}
+  .sim{grid-template-columns:1fr}
+  .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:820px){
+  .nav-links a:not(.nav-cta){display:none}
+  .hero .wrap{grid-template-columns:1fr;padding-block:40px}
+  .hero-canvas-box{aspect-ratio:1.1/1}
+  .sec-head,.router,.two-col,.nuances,footer .cols{grid-template-columns:1fr}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards{grid-template-columns:1fr}
+  main>section.screen{min-height:auto}
+}
+@media screen and (max-width:520px){
+  body{font-size:16px}
+  .steps{grid-template-columns:1fr}
+  .step{min-height:0}
+  .controls{grid-template-columns:1fr}
+  .hero .actions .btn{width:100%}
+  .bar-row{grid-template-columns:64px minmax(0,1fr) 48px;gap:10px}
+  .bignums{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+@media print{
+  @page{size:auto !important}
+  body{background:#fff;color:#111418;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .nav,.skip,.hero-controls,.sim-actions,.card .btn,.close .btn{display:none!important}
+  .hero,.band,.close,footer{background:#fff!important;color:#111418!important;background-image:none!important}
+  .hero .lede,.band p,.bignum .t,footer{color:#444!important}
+  .hero .fact,.bignum .n,.close .statement,footer h2,footer a{color:#111418!important}
+  .hero-canvas-box{display:none}
+  .hero .wrap{grid-template-columns:1fr}
+  main>section.screen{min-height:0!important;padding-block:24px!important;break-inside:avoid}
+  .step,.card,.panel,.metric{break-inside:avoid;box-shadow:none!important}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  [data-enter]>.wrap>*>*{opacity:1!important;transform:none!important}
+}
+</style>
+</head>
+<body>
+<!-- Plan · kind: software (explainer technique IA) · palette: encre nocturne + orange signal (rappel de l’infographie, sans violet) · hero: texte + scène animée (l’effet unique) · moments: simulateur, compteur 120/12 · rythme: bande sombre -->
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="nav" data-glean-id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Accueil : équilibrage MoE"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Équilibrage MoE</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#routeur">Routeur</a>
+      <a href="#etapes">5 étapes</a>
+      <a href="#memoire">Mémoire</a>
+      <a href="#techniques">Techniques</a>
+      <a class="btn btn-primary nav-cta" href="#simulateur">Simulateur</a>
+    </nav>
+  </div>
+</header>
+
+<main id="contenu">
+
+<section class="hero" id="top" data-enter data-glean-id="section-hero">
+  <div class="wrap">
+    <div class="hero-copy">
+      <p class="kicker">Mélange d’experts · Inférence</p>
+      <h1 data-glean-id="hero-title">Équilibrer la charge dans les modèles à mélange d’experts</h1>
+      <p class="lede" data-glean-id="hero-lede">Un modèle MoE envoie chaque token vers quelques experts seulement. Si le routeur en favorise un, sa file s’allonge et toute la couche l’attend.</p>
+      <p class="fact" data-glean-id="hero-fact"><b>120 / 12</b><span>Nemotron 3.5 Super VL compte 120 milliards de paramètres et n’en active que 12 par token.</span></p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#simulateur">Ouvrir le simulateur <span class="arr" aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost" href="#etapes">Suivre les 5 étapes</a>
+      </div>
+    </div>
+    <div class="hero-visual" data-glean-id="hero-visual">
+      <div class="hero-canvas-box"><canvas id="hero-canvas" role="img" aria-label="Animation : des tokens issus de requêtes de code, de résumé et de questions passent par le routeur, puis s’accumulent dans les files de quatre experts ; l’expert 1 est surchargé."></canvas></div>
+      <div class="hero-controls">
+        <button type="button" class="chip-btn" id="hero-balance" aria-pressed="false" data-skip-annotation>Équilibrer la charge</button>
+        <button type="button" class="chip-btn" id="hero-pause" aria-pressed="false" data-skip-annotation>Mettre en pause</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="routeur" data-glean-id="section-routeur">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">Le routeur</p><h2>Le routeur choisit deux experts par token</h2></div>
+      <p>Une couche linéaire suivie d’un softmax note chaque token face à chaque expert. Seuls les deux meilleurs scores sont retenus, puis renormalisés pour pondérer les sorties. Les scores de T1 sont ceux de l’infographie d’origine ; les autres sont illustratifs.</p>
+    </div>
+    <div class="router">
+      <div class="panel" data-glean-id="router-tokens">
+        <p class="label">Choisir un token</p>
+        <div class="tokens" id="tokens">
+          <button type="button" class="tok" data-i="0" aria-pressed="true"><i class="r0"></i>T1</button>
+          <button type="button" class="tok" data-i="1" aria-pressed="false"><i class="r0"></i>T2</button>
+          <button type="button" class="tok" data-i="2" aria-pressed="false"><i class="r0"></i>T3</button>
+          <button type="button" class="tok" data-i="3" aria-pressed="false"><i class="r1"></i>T7</button>
+          <button type="button" class="tok" data-i="4" aria-pressed="false"><i class="r1"></i>T9</button>
+          <button type="button" class="tok" data-i="5" aria-pressed="false"><i class="r2"></i>T13</button>
+        </div>
+        <div class="legend"><span><i class="r0"></i>Requête A · code</span><span><i class="r1"></i>Requête B · résumé</span><span><i class="r2"></i>Requête C · questions</span></div>
+      </div>
+      <div class="panel" data-glean-id="router-scores">
+        <p class="label" id="score-title" data-skip-annotation>Scores de routage · T1</p>
+        <div class="bars" id="bars">
+          <div class="bar-row is-top" data-e="0"><span class="name">Expert 1</span><div class="bar-track"><div class="bar-fill" style="width:62%;background:var(--artifact-e1)"></div></div><span class="val" data-skip-annotation>0,62</span></div>
+          <div class="bar-row is-top" data-e="1"><span class="name">Expert 2</span><div class="bar-track"><div class="bar-fill" style="width:21%;background:var(--artifact-e2)"></div></div><span class="val" data-skip-annotation>0,21</span></div>
+          <div class="bar-row" data-e="2"><span class="name">Expert 3</span><div class="bar-track"><div class="bar-fill" style="width:10%"></div></div><span class="val" data-skip-annotation>0,10</span></div>
+          <div class="bar-row" data-e="3"><span class="name">Expert 4</span><div class="bar-track"><div class="bar-fill" style="width:7%"></div></div><span class="val" data-skip-annotation>0,07</span></div>
+        </div>
+        <p class="weights" id="weights" data-skip-annotation>Poids appliqués à la sortie : <strong>Expert 1 · 75 %</strong> et <strong>Expert 2 · 25 %</strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="etapes" data-glean-id="section-etapes">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">Le parcours d’un lot</p><h2>Cinq étapes, du lot de tokens à la couche suivante</h2></div>
+      <p>Chaque couche MoE répète ce cycle. Le déséquilibre naît à l’étape 3 et se paie à l’étape 4 : la couche ne passe à la suite qu’une fois le dernier expert terminé.</p>
+    </div>
+    <div class="steps" id="steps">
+      <div class="steps-line" id="steps-line" aria-hidden="true"></div>
+      <button type="button" class="step" data-glean-id="step-entree"><span class="step-num">1</span><h3>Entrée</h3><p>Trois requêtes (code, résumé, questions) sont découpées en tokens et traitées dans un même lot.</p>
+        <span class="mini rows" aria-hidden="true"><span><i class="r0"></i><i class="r0"></i><i class="r0"></i><i class="r0"></i></span><span><i class="r1"></i><i class="r1"></i><i class="r1"></i><i class="r1"></i></span><span><i class="r2"></i><i class="r2"></i><i class="r2"></i><i class="r2"></i></span></span></button>
+      <button type="button" class="step" data-glean-id="step-routeur"><span class="step-num">2</span><h3>Routeur</h3><p>Il note chaque token pour chaque expert et garde les deux meilleurs (top-k, k = 2).</p>
+        <span class="mini" aria-hidden="true"><span class="node">top-2</span></span></button>
+      <button type="button" class="step" data-glean-id="step-distribution"><span class="step-num">3</span><h3>Distribution</h3><p>Les files se remplissent de façon inégale : 7, 4, 4 et 3 tokens dans l’infographie.</p>
+        <span class="mini" aria-hidden="true"><span class="q c1" style="height:100%"></span><span class="q c2" style="height:57%"></span><span class="q c3" style="height:57%"></span><span class="q c4" style="height:43%"></span></span></button>
+      <button type="button" class="step" data-glean-id="step-calcul"><span class="step-num">4</span><h3>Calcul en parallèle</h3><p>Chaque expert traite sa file sur le GPU. Le plus chargé termine en dernier.</p>
+        <span class="mini" aria-hidden="true"><span class="lane"><b class="c1" style="height:100%"></b></span><span class="lane"><b class="c2" style="height:58%"></b></span><span class="lane"><b class="c3" style="height:58%"></b></span><span class="lane"><b class="c4" style="height:42%"></b></span></span></button>
+      <button type="button" class="step" data-glean-id="step-combinaison"><span class="step-num">5</span><h3>Combinaison</h3><p>Les sorties sont additionnées selon les poids du routeur, puis passent à la couche suivante.</p>
+        <span class="mini" aria-hidden="true"><span class="sum">Σ</span></span></button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="simulateur" data-glean-id="section-simulateur">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">Mini-simulateur</p><h2>Simulez un lot et observez les files d’attente</h2></div>
+      <p>Réglez le biais du routeur, puis comparez les techniques d’équilibrage. Les pointillés marquent la charge idéale ; la ligne orange, la capacité maximale par expert.</p>
+    </div>
+    <div class="sim">
+      <div class="controls" data-glean-id="sim-controls">
+        <div class="ctrl"><span class="clabel" id="lbl-e">Nombre d’experts</span><div class="seg" role="group" aria-labelledby="lbl-e" data-key="E"><button type="button" data-v="4" aria-pressed="true">4</button><button type="button" data-v="8" aria-pressed="false">8</button></div></div>
+        <div class="ctrl"><span class="clabel" id="lbl-k">Experts par token (top-k)</span><div class="seg" role="group" aria-labelledby="lbl-k" data-key="k"><button type="button" data-v="1" aria-pressed="false">1</button><button type="button" data-v="2" aria-pressed="true">2</button></div></div>
+        <div class="ctrl"><label for="in-n">Tokens par lot <output id="out-n" for="in-n" data-skip-annotation>128</output></label><input type="range" id="in-n" min="32" max="512" step="32" value="128"></div>
+        <div class="ctrl"><label for="in-skew">Biais du routeur <output id="out-skew" for="in-skew" data-skip-annotation>60 %</output></label><input type="range" id="in-skew" min="0" max="100" step="5" value="60"></div>
+        <div class="ctrl"><span class="clabel" id="lbl-t">Technique d’équilibrage</span><div class="seg" role="group" aria-labelledby="lbl-t" data-key="tech"><button type="button" data-v="none" aria-pressed="true">Aucune</button><button type="button" data-v="capacity" aria-pressed="false">Capacité</button><button type="button" data-v="bias" aria-pressed="false">Ajustement</button><button type="button" data-v="dup" aria-pressed="false">Duplication</button></div></div>
+        <div class="ctrl is-off" id="ctrl-cf"><label for="in-cf">Facteur de capacité <output id="out-cf" for="in-cf" data-skip-annotation>1,25</output></label><input type="range" id="in-cf" min="1" max="2" step="0.05" value="1.25" disabled></div>
+      </div>
+      <div class="sim-stage">
+        <div class="sim-canvas-box" data-glean-id="sim-visual"><canvas id="sim-canvas" role="img" aria-label="Files d’attente de chaque expert après routage du lot"></canvas></div>
+        <div class="metrics" data-glean-id="sim-metrics">
+          <div class="metric" id="mt-time"><div class="v" data-skip-annotation>–</div><div class="k">Durée de la couche, comparée à une charge parfaite</div></div>
+          <div class="metric" id="mt-util"><div class="v" data-skip-annotation>–</div><div class="k">Utilisation moyenne des GPU</div></div>
+          <div class="metric" id="mt-drop"><div class="v" data-skip-annotation>–</div><div class="k">Affectations non traitées (dépassement de capacité)</div></div>
+          <div class="metric" id="mt-gpu"><div class="v" data-skip-annotation>–</div><div class="k">GPU mobilisés, un expert par GPU</div></div>
+        </div>
+        <div class="sim-actions">
+          <button type="button" class="btn btn-primary" id="sim-reseed">Tirer un nouveau lot</button>
+          <button type="button" class="btn btn-ghost" id="sim-reset">Revenir aux réglages initiaux</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen band" id="memoire" data-glean-id="section-memoire">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">Dimensionnement</p><h2>Le calcul suit les paramètres actifs, la mémoire suit le total</h2></div>
+      <p>Exemple publié par NVIDIA pour Nemotron 3.5 Super VL, un modèle à mélange d’experts.</p>
+    </div>
+    <div class="bignums">
+      <div class="bignum"><div class="n"><span class="count" data-to="120">120</span><small>Md</small></div><p class="t">paramètres à garder en mémoire GPU : tous les experts doivent être chargés.</p></div>
+      <div class="bignum hot"><div class="n"><span class="count" data-to="12">12</span><small>Md</small></div><p class="t">paramètres réellement actifs pour chaque token : c’est eux qui consomment le calcul.</p></div>
+    </div>
+    <div class="two-col">
+      <p><strong>Pour la mémoire,</strong> on dimensionne donc sur le modèle entier, cache KV en plus. Le MoE allège le calcul, pas l’empreinte des poids.</p>
+      <p><strong>Pour la latence,</strong> quand les experts sont répartis sur plusieurs GPU, chaque couche attend le plus lent, puis les tokens sont réacheminés entre GPU. Un déséquilibre laisse des GPU inactifs.</p>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="techniques" data-glean-id="section-techniques">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">Les remèdes</p><h2>Quatre techniques pour répartir la charge</h2></div>
+      <p>Deux agissent pendant l’entraînement, une au moment du routage, une au déploiement. Chacune peut être testée dans le simulateur.</p>
+    </div>
+    <div class="cards">
+      <article class="card" data-glean-id="card-penalite">
+        <span class="when">Entraînement</span>
+        <div class="diag" aria-hidden="true"><b class="c1" style="height:60%"></b><b class="c2" style="height:52%"></b><b class="c3" style="height:56%"></b><b class="c4" style="height:50%"></b></div>
+        <h3>Pénalité d’équilibrage</h3>
+        <p>Une perte auxiliaire pénalise le routeur lorsqu’il concentre les tokens sur quelques experts. Il apprend ainsi à mieux répartir, au prix d’un léger compromis sur la qualité.</p>
+        <button type="button" class="btn btn-ghost" data-try="skew">Tester avec un routeur moins biaisé <span class="arr" aria-hidden="true">→</span></button>
+      </article>
+      <article class="card" data-glean-id="card-capacite">
+        <span class="when">Entraînement et inférence</span>
+        <div class="diag diag-wrap" aria-hidden="true"><span class="cap"></span><b class="c1" style="height:100%"></b><b class="c2" style="height:58%"></b><b class="c3" style="height:55%"></b><b class="c4" style="height:40%"></b></div>
+        <h3>Capacité maximale par expert</h3>
+        <p>Chaque expert accepte un quota de tokens. L’excédent saute la couche par la connexion résiduelle : la durée est bornée, mais ces tokens perdent le traitement de l’expert.</p>
+        <button type="button" class="btn btn-ghost" data-try="capacity">Tester la capacité maximale <span class="arr" aria-hidden="true">→</span></button>
+      </article>
+      <article class="card" data-glean-id="card-ajustement">
+        <span class="when">Routage</span>
+        <div class="diag" aria-hidden="true"><b class="c1" style="height:56%"></b><b class="c2" style="height:54%"></b><b class="c3" style="height:55%"></b><b class="c4" style="height:53%"></b></div>
+        <h3>Ajustement dynamique des scores</h3>
+        <p>Un biais par expert, mis à jour en continu, freine les experts surchargés et favorise les autres, sans perte auxiliaire. C’est l’approche décrite pour DeepSeek-V3.</p>
+        <button type="button" class="btn btn-ghost" data-try="bias">Tester l’ajustement des scores <span class="arr" aria-hidden="true">→</span></button>
+      </article>
+      <article class="card" data-glean-id="card-duplication">
+        <span class="when">Déploiement</span>
+        <div class="diag" aria-hidden="true"><b class="c1" style="height:52%"></b><b class="c1" style="height:50%"></b><b class="c2" style="height:58%"></b><b class="c3" style="height:55%"></b><b class="c4" style="height:40%"></b></div>
+        <h3>Duplication des experts sollicités</h3>
+        <p>À l’inférence, l’expert le plus demandé est copié sur un GPU supplémentaire, qui partage sa file. On achète de la latence avec un peu de mémoire en plus.</p>
+        <button type="button" class="btn btn-ghost" data-try="dup">Tester la duplication <span class="arr" aria-hidden="true">→</span></button>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="nuances" data-glean-id="section-nuances">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><p class="kicker">À garder en tête</p><h2>Deux nuances sur le schéma et sur le simulateur</h2></div>
+      <p>L’infographie et ce simulateur simplifient volontairement le fonctionnement réel des modèles MoE.</p>
+    </div>
+    <div class="nuances">
+      <div class="nuance" data-glean-id="nuance-specialisation"><span class="no">01</span><h3>Des spécialités qui émergent d’elles-mêmes</h3><p>Les libellés « code », « raisonnement » ou « questions » aident à comprendre. En pratique, les spécialisations apparaissent pendant l’entraînement et correspondent rarement à des domaines aussi nets : elles relèvent souvent de motifs de tokens ou de syntaxe.</p></div>
+      <div class="nuance" data-glean-id="nuance-simulateur"><span class="no">02</span><h3>Une seule couche, sans coût de communication</h3><p>Le simulateur tire des scores aléatoires et mesure une seule couche. Il ignore les échanges entre GPU, la qualité des réponses et les dizaines de couches d’un vrai modèle. Il montre une tendance, pas une performance.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen close" id="fin" data-glean-id="section-fin">
+  <div class="wrap">
+    <p class="kicker">En une phrase</p>
+    <p class="statement" data-glean-id="close-statement">L’expert le plus lent fixe le rythme de <em>toute la couche.</em></p>
+    <button type="button" class="btn btn-primary" id="close-sim">Relancer le simulateur <span class="arr" aria-hidden="true">→</span></button>
+  </div>
+</section>
+
+</main>
+
+<footer data-glean-id="footer">
+  <div class="wrap">
+    <div class="cols">
+      <div><h2>Équilibrage MoE</h2><p>Page pédagogique sur la répartition des tokens entre les experts d’un modèle à mélange d’experts.</p></div>
+      <div>
+        <h2>Pour aller plus loin</h2>
+        <ul>
+          <li><a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-super-vl-powers-specialized-agents-with-multimodal-reasoning/">NVIDIA · Nemotron 3.5 Super VL</a></li>
+          <li><a href="https://developer.nvidia.com/blog/how-nvidia-extreme-hardware-software-co-design-delivered-a-large-inference-boost-for-sarvam-ais-sovereign-models/">NVIDIA · Optimisation du routage MoE pour Sarvam AI</a></li>
+          <li><a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3 Technical Report (arXiv)</a></li>
+          <li><a href="https://arxiv.org/abs/2101.03961">Switch Transformers (arXiv)</a></li>
+          <li><a href="https://arxiv.org/abs/2006.16668">GShard (arXiv)</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="credit">D’après l’infographie « Load Balancing Inside Mixture-of-Experts Models » de Sathish Kumar Subramani.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var root=document.documentElement;
+function cv(n){return getComputedStyle(root).getPropertyValue(n).trim();}
+function fr(n,d){return n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});}
+var SANS=cv('--font-sans')||'system-ui,sans-serif', MONO=cv('--font-mono')||'monospace';
+function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+
+/* ---------------- Hero scene ---------------- */
+var hc=document.getElementById('hero-canvas'),hx=hc.getContext('2d');
+var H={w:0,h:0,parts:[],q:[0,0,0,0],balanced:false,paused:false,visible:true,last:0,spawn:0,raf:0};
+var UNBAL=[0.46,0.24,0.18,0.12],RATE=7,PROC=2.2,QMAX=26,HC={};
+function heroColors(){HC={line:cv('--artifact-hero-line'),text:cv('--artifact-hero-text'),muted:cv('--artifact-hero-muted'),panel:cv('--artifact-hero-panel'),accent:cv('--artifact-hero-accent'),e:[cv('--artifact-e1'),cv('--artifact-e2'),cv('--artifact-e3'),cv('--artifact-e4')]};}
+function heroSize(){var r=hc.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);H.w=r.width;H.h=r.height;hc.width=Math.max(1,Math.round(r.width*d));hc.height=Math.max(1,Math.round(r.height*d));hx.setTransform(d,0,0,d,0,0);}
+function geo(){var w=H.w,h=H.h,s=[],e=[];for(var i=0;i<3;i++)s.push({x:w*0.06,y:h*(0.26+0.24*i)});for(var j=0;j<4;j++)e.push({x:w*0.62,y:h*(0.15+0.233*j)});return{src:s,ex:e,R:{x:w*0.36,y:h*0.5,r:Math.max(24,Math.min(w,h)*0.085)},qx:w*0.72,qw:w*0.26,bw:Math.min(76,w*0.15)};}
+function bez(a,b,c,t){var u=1-t;return{x:u*u*a.x+2*u*t*c.x+t*t*b.x,y:u*u*a.y+2*u*t*c.y+t*t*b.y};}
+function pick(p){var r=Math.random(),a=0;for(var i=0;i<p.length;i++){a+=p[i];if(r<a)return i;}return p.length-1;}
+function spawn(t0,st){H.parts.push({req:Math.floor(Math.random()*3),e:pick(H.balanced?[.25,.25,.25,.25]:UNBAL),t:t0||0,stage:st||0,j:(Math.random()-.5)*16});}
+function heroStep(dt){H.spawn+=dt*RATE;while(H.spawn>=1){H.spawn-=1;spawn();}
+  for(var i=H.parts.length-1;i>=0;i--){var p=H.parts[i];p.t+=dt/(p.stage===0?1.1:0.9);if(p.t>=1){if(p.stage===0){p.stage=1;p.t=0;}else{H.q[p.e]=Math.min(QMAX+8,H.q[p.e]+1);H.parts.splice(i,1);}}}
+  for(var e=0;e<4;e++)H.q[e]=Math.max(0,H.q[e]-PROC*dt);}
+function heroDraw(){var c=hx,g=geo(),w=H.w,h=H.h,R=g.R,narrow=w<520;c.clearRect(0,0,w,h);c.lineWidth=1;c.strokeStyle=HC.line;
+  g.src.forEach(function(s){c.beginPath();c.moveTo(s.x,s.y);c.quadraticCurveTo((s.x+R.x)/2,s.y,R.x,R.y);c.stroke();});
+  g.ex.forEach(function(x){c.beginPath();c.moveTo(R.x,R.y);c.quadraticCurveTo((R.x+x.x)/2,x.y,x.x-g.bw/2,x.y);c.stroke();});
+  H.parts.forEach(function(p){var s=g.src[p.req],pos;if(p.stage===0){pos=bez(s,R,{x:(s.x+R.x)/2,y:s.y+p.j},p.t);}else{var x=g.ex[p.e],end={x:x.x-g.bw/2,y:x.y};pos=bez(R,end,{x:(R.x+end.x)/2,y:x.y+p.j},p.t);}c.fillStyle=HC.e[p.req];rr(c,pos.x-3.5,pos.y-3.5,7,7,2);c.fill();});
+  var lab=['Code','Résumé','Questions'];c.textBaseline='middle';
+  g.src.forEach(function(s,i){c.fillStyle=HC.e[i];rr(c,s.x-8,s.y-8,16,16,4);c.fill();c.fillStyle=HC.muted;c.font='500 11.5px '+MONO;c.textAlign='left';c.fillText(lab[i],s.x-8,s.y-22);});
+  c.fillStyle=HC.panel;c.strokeStyle=HC.accent;c.lineWidth=1.5;c.beginPath();c.arc(R.x,R.y,R.r,0,Math.PI*2);c.fill();c.stroke();
+  c.textAlign='center';c.fillStyle=HC.text;c.font='600 '+(narrow?11:13)+'px '+SANS;c.fillText('Routeur',R.x,R.y-7);c.fillStyle=HC.accent;c.font='600 11px '+MONO;c.fillText('top-2',R.x,R.y+10);
+  g.ex.forEach(function(x,e){var q=H.q[e],over=q>14,bw=g.bw;c.fillStyle=HC.panel;c.strokeStyle=over?HC.accent:HC.line;c.lineWidth=over?1.5:1;rr(c,x.x-bw/2,x.y-16,bw,32,8);c.fill();c.stroke();
+    c.fillStyle=HC.text;c.font='600 '+(narrow?11:12.5)+'px '+SANS;c.textAlign='center';c.fillText(narrow?'E'+(e+1):'Expert '+(e+1),x.x,x.y+1);
+    var bh=10,f=Math.min(1,q/QMAX);c.fillStyle=HC.line;rr(c,g.qx,x.y-bh/2,g.qw,bh,5);c.fill();if(f>0.02){c.fillStyle=over?HC.accent:HC.e[e];rr(c,g.qx,x.y-bh/2,Math.max(bh,g.qw*f),bh,5);c.fill();}
+    c.fillStyle=over?HC.accent:HC.muted;c.font='500 11px '+MONO;c.textAlign='left';c.fillText((over?(narrow?'surchargé ':'surchargé · '):'file · ')+Math.round(q),g.qx,x.y-15);});}
+function heroLoop(ts){H.raf=0;if(!H.last)H.last=ts;var dt=Math.min(0.05,(ts-H.last)/1000);H.last=ts;heroStep(dt);heroDraw();if(!H.paused&&H.visible)H.raf=requestAnimationFrame(heroLoop);}
+function heroPlay(){if(H.raf||H.paused||!H.visible||reduce)return;H.last=0;H.raf=requestAnimationFrame(heroLoop);}
+function heroStop(){if(H.raf){cancelAnimationFrame(H.raf);H.raf=0;}}
+function heroStatic(){H.parts=[];for(var i=0;i<22;i++)spawn(Math.random(),Math.random()<.5?0:1);H.q=H.balanced?[6,6,5,6]:[20,8,6,3];heroDraw();}
+var pauseBtn=document.getElementById('hero-pause'),balBtn=document.getElementById('hero-balance');
+pauseBtn.addEventListener('click',function(){H.paused=!H.paused;pauseBtn.setAttribute('aria-pressed',String(H.paused));pauseBtn.textContent=H.paused?'Reprendre l’animation':'Mettre en pause';if(H.paused)heroStop();else heroPlay();});
+balBtn.addEventListener('click',function(){H.balanced=!H.balanced;balBtn.setAttribute('aria-pressed',String(H.balanced));balBtn.textContent=H.balanced?'Revenir au déséquilibre':'Équilibrer la charge';H.parts.forEach(function(p){if(p.stage===0)p.e=pick(H.balanced?[.25,.25,.25,.25]:UNBAL);});if(reduce||H.paused)heroStatic();});
+if(reduce){pauseBtn.hidden=true;}
+heroColors();heroSize();
+if(reduce){heroStatic();}else{for(var w0=0;w0<60;w0++)heroStep(0.05);heroDraw();heroPlay();}
+if('IntersectionObserver' in window){new IntersectionObserver(function(en){H.visible=en[0].isIntersecting;if(H.visible)heroPlay();else heroStop();},{threshold:0.05}).observe(hc);}
+
+/* ---------------- Router demo ---------------- */
+var TOK=[{id:'T1',s:[.62,.21,.10,.07]},{id:'T2',s:[.48,.09,.31,.12]},{id:'T3',s:[.08,.44,.13,.35]},{id:'T7',s:[.14,.51,.20,.15]},{id:'T9',s:[.11,.18,.47,.24]},{id:'T13',s:[.06,.16,.41,.37]}];
+var tokBtns=[].slice.call(document.querySelectorAll('#tokens .tok')),rows=[].slice.call(document.querySelectorAll('#bars .bar-row'));
+function showTok(i){var t=TOK[i],idx=[0,1,2,3].sort(function(a,b){return t.s[b]-t.s[a];}),top=idx.slice(0,2),sum=t.s[top[0]]+t.s[top[1]];
+  tokBtns.forEach(function(b,j){b.setAttribute('aria-pressed',String(j===i));});
+  document.getElementById('score-title').textContent='Scores de routage · '+t.id;
+  rows.forEach(function(r,e){var isTop=top.indexOf(e)>-1;r.classList.toggle('is-top',isTop);var f=r.querySelector('.bar-fill');f.style.width=(t.s[e]*100)+'%';f.style.background=isTop?'var(--artifact-e'+(e+1)+')':'';r.querySelector('.val').textContent=fr(t.s[e],2);});
+  var w0=Math.round(t.s[top[0]]/sum*100);
+  document.getElementById('weights').innerHTML='Poids appliqués à la sortie : <strong>Expert '+(top[0]+1)+' · '+w0+' %</strong> et <strong>Expert '+(top[1]+1)+' · '+(100-w0)+' %</strong>';}
+tokBtns.forEach(function(b){b.addEventListener('click',function(){showTok(+b.getAttribute('data-i'));});});
+
+/* ---------------- Steps ---------------- */
+var steps=[].slice.call(document.querySelectorAll('#steps .step')),line=document.getElementById('steps-line');
+steps.forEach(function(s){s.addEventListener('click',function(){steps.forEach(function(o){o.classList.toggle('is-active',o===s);});line.classList.remove('run');void line.offsetWidth;line.classList.add('run');});});
+line.addEventListener('animationend',function(){line.classList.remove('run');});
+
+/* ---------------- Simulator ---------------- */
+var DEF={E:4,k:2,N:128,skew:60,tech:'none',cf:1.25,seed:7},S=JSON.parse(JSON.stringify(DEF));
+var sc=document.getElementById('sim-canvas'),sx=sc.getContext('2d'),SW=0,SH=0,anim=0,last=null;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function simulate(){var rnd=mulberry(S.seed*7919+S.E*31+S.N*3+S.skew);function gauss(){var u=1-rnd(),v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+  var s=S.skew/100,E=S.E,N=S.N,k=S.k,lg=[],req=[],i,e;
+  for(i=0;i<N;i++){var r=i%3,row=[];req.push(r);for(e=0;e<E;e++){row.push(s*2.4*(1-e/(E-1))+(e===r?0.4+0.6*s:0)+gauss()*0.85);}lg.push(row);}
+  var bias=[];for(e=0;e<E;e++)bias.push(0);
+  function assign(){var L=[];for(var a=0;a<E;a++)L.push([]);for(var t=0;t<N;t++){var rw=lg[t],ix=[];for(var b=0;b<E;b++)ix.push(b);ix.sort(function(x,y){return(rw[y]+bias[y])-(rw[x]+bias[x]);});for(var j=0;j<k;j++)L[ix[j]].push(req[t]);}return L;}
+  var L=assign(),ideal=N*k/E;
+  if(S.tech==='bias'){for(var it=0;it<60;it++){for(e=0;e<E;e++)bias[e]-=0.05*Math.sign(L[e].length-ideal);L=assign();}}
+  var cap=S.tech==='capacity'?Math.ceil(S.cf*ideal):null,cols=[],dropped=0;
+  for(e=0;e<E;e++){var kept=cap?Math.min(L[e].length,cap):L[e].length;dropped+=L[e].length-kept;cols.push({label:'E'+(e+1),c:e,items:L[e],kept:kept});}
+  if(S.tech==='dup'){var hot=0;cols.forEach(function(c,j){if(c.items.length>cols[hot].items.length)hot=j;});var hc2=cols[hot],half=Math.ceil(hc2.items.length/2);
+    cols.splice(hot,1,{label:hc2.label+'·A',c:hc2.c,items:hc2.items.slice(0,half),kept:half},{label:hc2.label+'·B',c:hc2.c,items:hc2.items.slice(half),kept:hc2.items.length-half});}
+  var loads=cols.map(function(c){return c.kept;}),mx=Math.max.apply(null,loads),sum=loads.reduce(function(a,b){return a+b;},0);
+  cols.forEach(function(c){var ratio=c.kept/ideal;c.status=ratio>1.25?'over':(ratio<0.75?'under':'ok');});
+  return{cols:cols,cap:cap,dropped:dropped,total:N*k,ideal:ideal,time:mx/ideal,util:(sum/cols.length)/mx,gpus:cols.length};}
+function simSize(){var r=sc.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);SW=r.width;SH=r.height;sc.width=Math.max(1,Math.round(SW*d));sc.height=Math.max(1,Math.round(SH*d));sx.setTransform(d,0,0,d,0,0);}
+function simDraw(res,p){var c=sx,w=SW,h=SH,G=res.cols.length,gap=Math.max(8,w*0.022),top=30,bottom=40,colW=(w-gap*(G-1))/G,avail=h-top-bottom;
+  var txt=cv('--artifact-text-primary'),mut=cv('--artifact-text-secondary'),brd=cv('--artifact-border-dark'),acc=cv('--artifact-accent'),neg=cv('--artifact-negative'),pos=cv('--artifact-positive');
+  var reqC=[cv('--artifact-e1'),cv('--artifact-e2'),cv('--artifact-e3')];
+  var maxItems=Math.max(res.cap||0,res.ideal);res.cols.forEach(function(cl){maxItems=Math.max(maxItems,cl.items.length);});
+  var per=Math.max(3,Math.min(14,Math.floor(colW/9))),cell=colW/per,rowsN=Math.ceil(maxItems/per),cellH=Math.min(cell,avail/rowsN),sz=Math.max(1.2,Math.min(cell,cellH)-(cellH>5?1.4:0.6));
+  c.clearRect(0,0,w,h);var base=h-bottom;
+  res.cols.forEach(function(cl,ci){var x0=ci*(colW+gap),n=Math.floor(cl.items.length*p);
+    c.fillStyle=brd;c.fillRect(x0,base+1,colW,1);
+    for(var j=0;j<n;j++){var rI=Math.floor(j/per),cI=j%per,x=x0+cI*cell,y=base-(rI+1)*cellH;if(j<cl.kept){c.globalAlpha=1;c.fillStyle=reqC[cl.items[j]];}else{c.globalAlpha=0.35;c.fillStyle=neg;}c.fillRect(x+(cell-sz)/2,y+(cellH-sz)/2,sz,sz);}
+    c.globalAlpha=1;var hTop=base-Math.ceil(cl.items.length*p/per)*cellH;
+    c.textAlign='center';c.textBaseline='alphabetic';c.font='700 13px '+MONO;c.fillStyle=cl.status==='over'?neg:(cl.status==='under'?mut:txt);c.fillText(String(Math.round(cl.items.length*p)),x0+colW/2,Math.max(16,hTop-8));
+    c.font='600 12.5px '+SANS;c.fillStyle=txt;c.fillText(cl.label,x0+colW/2,base+18);
+    c.font='500 11px '+SANS;c.fillStyle=cl.status==='over'?neg:(cl.status==='under'?mut:pos);if(colW>46)c.fillText(cl.status==='over'?'surchargé':(cl.status==='under'?'sous-utilisé':'actif'),x0+colW/2,base+33);});
+  var yI=base-(res.ideal/per)*cellH;c.setLineDash([4,4]);c.strokeStyle=mut;c.lineWidth=1;c.beginPath();c.moveTo(0,yI);c.lineTo(w,yI);c.stroke();
+  if(res.cap){var yC=base-(res.cap/per)*cellH;c.setLineDash([6,4]);c.strokeStyle=acc;c.lineWidth=2;c.beginPath();c.moveTo(0,yC);c.lineTo(w,yC);c.stroke();}
+  c.setLineDash([]);}
+function setMetric(id,val,cls){var el=document.getElementById(id);el.querySelector('.v').textContent=val;el.classList.remove('is-bad','is-good');if(cls)el.classList.add(cls);}
+function run(){var res=simulate();last=res;
+  setMetric('mt-time','×'+fr(res.time,2),res.time>1.35?'is-bad':(res.time<1.12?'is-good':null));
+  setMetric('mt-util',Math.round(res.util*100)+' %',res.util<0.75?'is-bad':(res.util>0.9?'is-good':null));
+  setMetric('mt-drop',res.cap?(res.dropped+' / '+res.total):'0',res.dropped>0?'is-bad':null);
+  setMetric('mt-gpu',String(res.gpus),null);
+  if(anim)cancelAnimationFrame(anim);
+  if(reduce){simDraw(res,1);return;}
+  var t0=performance.now();(function f(t){var p=Math.min(1,(t-t0)/650);p=1-Math.pow(1-p,3);simDraw(res,p);if(p<1)anim=requestAnimationFrame(f);else anim=0;})(t0);}
+function sync(){document.querySelectorAll('.seg').forEach(function(g){var key=g.getAttribute('data-key');g.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(String(S[key])===b.getAttribute('data-v')));});});
+  var n=document.getElementById('in-n'),sk=document.getElementById('in-skew'),cf=document.getElementById('in-cf');n.value=S.N;sk.value=S.skew;cf.value=S.cf;
+  document.getElementById('out-n').textContent=S.N;document.getElementById('out-skew').textContent=S.skew+' %';document.getElementById('out-cf').textContent=fr(+S.cf,2);
+  var on=S.tech==='capacity';cf.disabled=!on;document.getElementById('ctrl-cf').classList.toggle('is-off',!on);}
+document.querySelectorAll('.seg').forEach(function(g){var key=g.getAttribute('data-key');g.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;var v=b.getAttribute('data-v');S[key]=(key==='tech')?v:+v;sync();run();});});
+document.getElementById('in-n').addEventListener('input',function(e){S.N=+e.target.value;sync();run();});
+document.getElementById('in-skew').addEventListener('input',function(e){S.skew=+e.target.value;sync();run();});
+document.getElementById('in-cf').addEventListener('input',function(e){S.cf=+e.target.value;sync();run();});
+document.getElementById('sim-reseed').addEventListener('click',function(){S.seed=Math.floor(Math.random()*100000);run();});
+document.getElementById('sim-reset').addEventListener('click',function(){S=JSON.parse(JSON.stringify(DEF));sync();run();});
+function goSim(){document.getElementById('simulateur').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
+document.querySelectorAll('[data-try]').forEach(function(b){b.addEventListener('click',function(){var t=b.getAttribute('data-try');
+  if(t==='skew'){S.tech='none';S.skew=15;}else{S.tech=t;if(S.skew<40)S.skew=60;}sync();run();goSim();});});
+document.getElementById('close-sim').addEventListener('click',function(){S.seed=Math.floor(Math.random()*100000);sync();run();goSim();});
+simSize();sync();run();
+
+/* ---------------- Count moment ---------------- */
+var counts=[].slice.call(document.querySelectorAll('.count')),counted=false;
+function countUp(){if(counted||reduce)return;counted=true;var t0=performance.now();(function f(t){var p=Math.min(1,(t-t0)/1200);p=1-Math.pow(1-p,3);counts.forEach(function(el){el.textContent=String(Math.round(+el.getAttribute('data-to')*p));});if(p<1)requestAnimationFrame(f);})(t0);}
+if('IntersectionObserver' in window&&!reduce){var mo=new IntersectionObserver(function(en){if(en[0].isIntersecting){countUp();mo.disconnect();}},{threshold:0.5});mo.observe(document.querySelector('.bignums'));}
+
+/* ---------------- Resize & theme ---------------- */
+var rt=0;function onResize(){clearTimeout(rt);rt=setTimeout(function(){heroSize();heroDraw();simSize();if(last)simDraw(last,1);},80);}
+if('ResizeObserver' in window){new ResizeObserver(onResize).observe(document.body);}else{window.addEventListener('resize',onResize);}
+new MutationObserver(function(){heroColors();heroDraw();if(last)simDraw(last,1);}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+<script>
+  if (window.GleanBridge) {
+    window.GleanBridge.postMessage({actionId:'export-pdf',type:'glean-add-menu',metadata:{label:'Export as PDF',icon:'export'}});
+    window.GleanBridge.onMessage('action',function(data){if(data.actionId==='export-pdf')window.print();});
+  }
+</script>
+</body>
+</html>

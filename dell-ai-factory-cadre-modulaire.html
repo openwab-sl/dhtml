@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="fr" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conçu pour s’adapter : le cadre modulaire de la Dell AI Factory — synthèse</title>
+<meta name="description" content="Synthèse en français du livre blanc Dell « Built to Adapt » : fondations modulaires validées, six leviers de dimensionnement, parcours en cinq étapes et gouvernance de la Dell AI Factory.">
+<style>
+:root{
+  --ink:#0d1b2a; --ink-2:#3d4b5c; --muted:#5b6878; --paper:#ffffff; --paper-2:#f3f6fa; --line:#d9e1ea;
+  --accent:#0063b8; --accent-ink:#ffffff; --accent-soft:#e6f0fa; --deep:#071a2e; --deep-2:#0d2a47; --glow:#5fb3ff;
+  --radius:14px; --max:1180px; --read:72ch;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper);line-height:1.6;font-size:17px;-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%;display:block}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--glow);outline-offset:3px;border-radius:4px}
+.skip{position:absolute;left:12px;top:-60px;background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:8px;z-index:100;font-weight:600}
+.skip:focus{top:12px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--deep) 94%,transparent);backdrop-filter:blur(8px);color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
+.topbar .in{max-width:var(--max);margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;justify-content:space-between}
+.brand{font-weight:700;letter-spacing:.02em;font-size:15px;color:#fff;text-decoration:none}
+.brand span{color:var(--glow)}
+.progress{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--glow)}
+.toc-btn{display:none;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.toc-btn:hover{background:rgba(255,255,255,.08)}
+.src-pill{color:#cfe6ff;font-size:14px}
+
+/* hero */
+.hero{background:radial-gradient(1100px 520px at 85% -10%,#12477a 0%,transparent 60%),linear-gradient(180deg,var(--deep) 0%,var(--deep-2) 100%);color:#fff;overflow:hidden;position:relative}
+.hero .in{max-width:var(--max);margin:0 auto;padding:88px 24px 72px;display:grid;grid-template-columns:1.25fr .9fr;gap:48px;align-items:center}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--glow);font-weight:700;margin:0 0 14px}
+.hero h1{font-size:clamp(34px,5vw,60px);line-height:1.04;margin:0 0 20px;letter-spacing:-.02em;font-weight:750}
+.hero .lede{font-size:clamp(18px,1.6vw,21px);color:#d6e4f2;max-width:56ch;margin:0 0 28px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:14px;color:#b9cde2;margin:0 0 28px;padding:0;list-style:none}
+.meta strong{color:#fff;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--glow);color:#04223f;font-weight:700;padding:12px 20px;border-radius:999px;text-decoration:none;transition:transform .15s ease,box-shadow .15s ease}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(95,179,255,.3)}
+.btn:active{transform:translateY(0)}
+.btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);margin-left:10px}
+.motto{border-left:3px solid var(--glow);padding:6px 0 6px 18px;margin-top:36px;font-size:18px;color:#fff}
+.motto span{display:block;color:#b9cde2;font-size:13px;margin-top:4px}
+/* hero stack visual */
+.stack{display:grid;gap:10px}
+.stack .layer{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#fff;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.stack .layer b{font-weight:650}
+.stack .layer i{font-style:normal;color:#9fc2e4;font-size:12.5px;text-align:right}
+.stack .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stack .row3 .layer{flex-direction:column;justify-content:center;text-align:center;border-color:rgba(95,179,255,.55);background:rgba(95,179,255,.10)}
+.stack .row3 .layer i{text-align:center}
+.stack .cap{font-size:12px;color:#9fc2e4;text-align:center;margin-top:2px}
+
+/* layout */
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
+.toc{position:sticky;top:84px;align-self:start;padding:40px 0;max-height:calc(100vh - 90px);overflow:auto}
+.toc h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+.toc li{counter-increment:t}
+.toc a{display:flex;gap:10px;padding:7px 10px;border-radius:8px;color:var(--ink-2);text-decoration:none;font-size:14.5px;line-height:1.35;border-left:2px solid transparent}
+.toc a::before{content:counter(t,decimal-leading-zero);font-family:var(--mono);font-size:12px;color:var(--muted);padding-top:2px}
+.toc a:hover{background:var(--paper-2);color:var(--ink)}
+.toc a[aria-current="true"]{background:var(--accent-soft);color:var(--accent);border-left-color:var(--accent);font-weight:600}
+main{min-width:0;padding-bottom:40px}
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+.eyebrow{font-family:var(--mono);font-size:12.5px;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;margin:0 0 10px;font-weight:600}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.15;margin:0 0 18px;letter-spacing:-.015em}
+h3{font-size:20px;line-height:1.3;margin:28px 0 10px}
+h4{font-size:16.5px;margin:0 0 6px}
+p{margin:0 0 14px;max-width:var(--read)}
+.intro{font-size:19px;color:var(--ink-2)}
+ul.clean{padding-left:20px;max-width:var(--read)} ul.clean li{margin:6px 0}
+
+/* key takeaways */
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px;padding:0;list-style:none}
+.keys li{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;color:var(--ink)}
+.keys li b{display:block;font-size:16.5px;margin-bottom:4px}
+.keys li span{color:var(--ink-2);font-size:15.5px}
+
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0}
+.stat{border-top:3px solid var(--accent);background:var(--paper);padding:14px 4px 0}
+.stat .n{font-size:34px;font-weight:750;letter-spacing:-.02em;color:var(--ink);line-height:1.1}
+.stat .l{font-size:14.5px;color:var(--ink-2)}
+
+/* failure cards */
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:20px;background:var(--paper);color:var(--ink);transition:transform .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(13,27,42,.08)}
+.card .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:3px 9px;border-radius:999px;margin-bottom:10px}
+.card p{font-size:15.5px;color:var(--ink-2);margin:0}
+
+/* journey */
+.journey{list-style:none;padding:0;margin:26px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative}
+.journey li{position:relative;padding:0 20px 0 0}
+.journey .dot{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;position:relative;z-index:1}
+.journey li:not(:last-child)::after{content:"";position:absolute;top:21px;left:44px;right:0;height:2px;background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 14px)}
+.journey h3{margin:14px 0 6px;font-size:19px}
+.journey p{font-size:15.5px;color:var(--ink-2)}
+.journey .money{display:block;font-size:13.5px;color:var(--ink);background:var(--paper-2);border-radius:8px;padding:8px 10px;margin-top:8px}
+
+/* callout */
+.callout{background:var(--deep);color:#e6eef7;border-radius:var(--radius);padding:24px 26px;margin:24px 0}
+.callout h3{color:#fff;margin-top:0}
+.callout p{color:#d0dfee}
+.callout strong{color:#fff}
+.note{border-left:3px solid var(--accent);background:var(--paper-2);color:var(--ink);padding:14px 18px;border-radius:0 10px 10px 0;margin:18px 0;font-size:15.5px;max-width:var(--read)}
+
+/* fabric tiers */
+.tiers{display:grid;gap:12px;margin:20px 0}
+.tier{display:grid;grid-template-columns:170px 1fr;gap:16px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--paper);color:var(--ink)}
+.tier .name{font-weight:700;font-family:var(--mono);font-size:15px}
+.bar{height:12px;border-radius:999px;background:var(--paper-2);position:relative;overflow:hidden}
+.bar span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--accent)}
+.tier .desc{font-size:14.5px;color:var(--ink-2);margin-top:6px}
+.tier .desc b{color:var(--ink)}
+
+/* layered architecture */
+.arch{display:grid;gap:10px;margin:22px 0}
+.arch .l{border-radius:12px;padding:14px 18px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:grid;grid-template-columns:230px 1fr;gap:14px}
+.arch .l b{font-size:15.5px}
+.arch .l span{font-size:15px;color:var(--ink-2)}
+.arch .l.top{background:var(--deep);color:#fff;border-color:var(--deep)} .arch .l.top span{color:#cfe0f1}
+.arch .l.mid{background:var(--accent-soft);color:var(--ink);border-color:#b9d4ee}
+
+/* foundations */
+.found{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}
+.f{border:1px solid var(--line);border-radius:var(--radius);padding:22px;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;gap:10px;transition:transform .2s ease,box-shadow .2s ease}
+.f:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(13,27,42,.08)}
+.f .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.f h3{margin:0;font-size:19px}
+.f .lvl{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.f .for{font-size:15px;color:var(--ink-2);margin:0}
+.f dl{margin:0;display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:14.5px}
+.f dt{color:var(--muted);font-weight:600}
+.f dd{margin:0;color:var(--ink)}
+.f .env{margin-top:auto;font-weight:700;font-size:14.5px;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:8px 12px}
+.f.pilot{background:var(--paper-2)}
+
+/* table */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:640px}
+caption{text-align:left;padding:12px 16px;font-weight:700;color:var(--ink);background:var(--paper-2)}
+th,td{padding:10px 14px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{background:var(--paper-2);color:var(--ink);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+tbody th{font-weight:600;color:var(--ink)}
+
+/* scale envelope */
+.envelope{margin:18px 0 8px}
+.envelope .row{display:grid;grid-template-columns:190px 1fr;gap:14px;align-items:center;margin:8px 0;font-size:14.5px}
+.envelope .track{height:26px;background:var(--paper-2);border-radius:6px;position:relative}
+.envelope .fill{position:absolute;top:0;bottom:0;left:0;border-radius:6px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;padding:0 8px;white-space:nowrap}
+.envelope .fill.open{background:linear-gradient(90deg,var(--accent) 80%,color-mix(in srgb,var(--accent) 25%,var(--paper-2)))}
+.envelope .axis{display:grid;grid-template-columns:190px 1fr;gap:14px;font-size:12px;color:var(--muted)}
+.envelope .axis div:last-child{display:flex;justify-content:space-between}
+
+/* economics */
+.formula{font-family:var(--mono);background:var(--paper-2);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0;font-size:15px;max-width:var(--read)}
+.formula .frac{display:inline-grid;text-align:center;vertical-align:middle;margin-left:8px}
+.formula .frac span:first-child{border-bottom:2px solid var(--ink);padding:0 6px 4px}
+.formula .frac span:last-child{padding-top:4px}
+
+/* levers */
+.levers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0;list-style:none;padding:0}
+.lever{border:1px solid var(--line);border-radius:var(--radius);padding:18px;background:var(--paper);color:var(--ink);position:relative}
+.lever .num{font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:700}
+.lever h3{margin:6px 0 4px;font-size:17px}
+.lever .q{font-style:italic;color:var(--ink-2);font-size:14.5px;margin:0 0 8px}
+.lever p{font-size:14.5px;color:var(--ink-2);margin:0}
+.lever.key{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.lever.key .badge{position:absolute;top:14px;right:14px;font-size:11.5px;font-weight:700;color:var(--accent-ink);background:var(--accent);padding:2px 8px;border-radius:999px}
+
+/* steps */
+.steps{list-style:none;padding:0;margin:22px 0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:56px 1fr 150px;gap:16px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--paper);color:var(--ink)}
+.steps .s{font-size:28px;font-weight:800;color:var(--accent);line-height:1}
+.steps h3{margin:0 0 4px;font-size:17px}
+.steps p{margin:0;font-size:15px;color:var(--ink-2)}
+.steps .rev{font-size:12.5px;font-weight:700;border-radius:999px;padding:4px 10px;text-align:center;align-self:center}
+.rev.r{background:color-mix(in srgb,#1a7f4b 14%,var(--paper));color:#145c37}
+.rev.k{background:color-mix(in srgb,#b54708 14%,var(--paper));color:#7a2e04}
+.rev.i{background:var(--accent-soft);color:#004b8c}
+
+/* practices */
+.practices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0;padding:0;list-style:none;counter-reset:p}
+.practices li{counter-increment:p;border-top:1px solid var(--line);padding:14px 0 4px 40px;position:relative;font-size:15px;color:var(--ink-2)}
+.practices li::before{content:counter(p);position:absolute;left:0;top:14px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;display:grid;place-items:center}
+.practices b{display:block;color:var(--ink);font-size:15.5px;margin-bottom:2px}
+.signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0;padding:0;list-style:none}
+.signals li{background:var(--deep);color:#e6eef7;border-radius:12px;padding:16px;font-size:14.5px}
+.signals li b{display:block;color:var(--glow);font-family:var(--mono);font-size:12px;margin-bottom:6px}
+
+/* middle path */
+.path3{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:12px;margin:20px 0;align-items:stretch}
+.path3 div{border:1px solid var(--line);border-radius:12px;padding:16px;font-size:14.5px;color:var(--ink-2);background:var(--paper)}
+.path3 div b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.path3 .mid{border:2px solid var(--accent);background:var(--accent-soft);color:var(--ink)}
+
+/* conclusion */
+.outcomes{list-style:none;padding:0;margin:18px 0;display:grid;gap:10px;max-width:var(--read)}
+.outcomes li{padding:12px 16px 12px 44px;position:relative;background:var(--paper-2);color:var(--ink);border-radius:10px;font-size:15.5px}
+.outcomes li::before{content:"→";position:absolute;left:16px;top:11px;color:var(--accent);font-weight:800}
+.closing{font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.01em;margin:28px 0 0;color:var(--ink)}
+
+footer{background:var(--deep);color:#c9d8e8;font-size:14.5px}
+footer .in{max-width:var(--max);margin:0 auto;padding:48px 24px}
+footer h2{color:#fff;font-size:22px}
+footer a{color:var(--glow)}
+footer dl{display:grid;grid-template-columns:180px 1fr;gap:8px 18px;margin:16px 0 24px}
+footer dt{color:#fff;font-weight:600}
+footer dd{margin:0}
+footer .small{font-size:13px;color:#9fb5cc;max-width:90ch}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .reveal{opacity:1;transform:none}
+}
+.no-js .reveal{opacity:1;transform:none}
+
+/* responsive */
+@media (max-width:1080px){
+  .wrap{grid-template-columns:1fr;gap:0}
+  .toc{position:fixed;top:56px;left:0;right:0;max-height:calc(100vh - 56px);background:var(--paper);color:var(--ink);padding:18px 24px 24px;border-bottom:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.18);display:none;z-index:45}
+  .toc.open{display:block}
+  .toc-btn{display:inline-block}
+  .src-pill{display:none}
+  .hero .in{grid-template-columns:1fr;padding:64px 24px 56px}
+}
+@media (max-width:820px){
+  .keys,.found,.practices{grid-template-columns:1fr}
+  .cards3,.stats,.levers{grid-template-columns:1fr}
+  .signals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .journey{grid-template-columns:1fr;gap:22px}
+  .journey li:not(:last-child)::after{display:none}
+  .arch .l,.tier{grid-template-columns:1fr;gap:6px}
+  .steps li{grid-template-columns:44px 1fr}
+  .steps .rev{grid-column:2;justify-self:start}
+  .path3{grid-template-columns:1fr}
+  .envelope .row,.envelope .axis{grid-template-columns:1fr;gap:4px}
+  .envelope .axis div:first-child{display:none}
+  footer dl{grid-template-columns:1fr}
+  .btn.ghost{margin:10px 0 0}
+}
+@media (max-width:480px){
+  body{font-size:16px}
+  .signals{grid-template-columns:1fr}
+  .f dl{grid-template-columns:1fr}
+  .stack .row3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body class="no-js">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="topbar">
+  <div class="in">
+    <a class="brand" href="#top">Dell AI Factory <span>· cadre modulaire</span></a>
+    <span class="src-pill">Synthèse du livre blanc Dell · <a href="#sources" style="color:var(--glow)">source</a></span>
+    <button class="toc-btn" type="button" aria-expanded="false" aria-controls="sommaire">Sommaire</button>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<div class="hero" id="top">
+  <div class="in">
+    <div>
+      <p class="kicker">Synthèse · Livre blanc Dell Technologies</p>
+      <h1>Conçu pour s’adapter : le cadre modulaire de la Dell AI Factory</h1>
+      <p class="lede">Comment une infrastructure IA validée et modulaire permet de passer d’un premier pilote à un programme d’entreprise, sans reconstruire la plateforme à chaque nouveau cas d’usage.</p>
+      <ul class="meta">
+        <li>Auteur : <strong>Fabio Souza</strong>, AI Solutions Technical Marketing Engineer</li>
+        <li>Publié sur Dell InfoHub le <strong>18 nov. 2026</strong> (v1.0, oct. 2026)</li>
+      </ul>
+      <a class="btn" href="#essentiel">Lire la synthèse</a><a class="btn ghost" href="https://www.dell.com/en-us/infohub/articles/built-to-adapt-the-dell-ai-factory-modular-framework-delivering-flexible-validated-ai-infrastructure-for-enterprise-scale" rel="noopener">Article original (EN)</a>
+      <p class="motto">« La modularité rend le changement abordable. La validation le rend sûr. »<span>Formule du résumé exécutif, traduite</span></p>
+    </div>
+    <div class="stack" role="img" aria-label="Schéma : trois modules indépendants (calcul, réseau, stockage) sous un environnement d’exploitation commun et la Dell Automation Platform">
+      <div class="layer"><b>Dell Automation Platform</b><i>catalogue de blueprints</i></div>
+      <div class="layer"><b>Environnement d’exploitation</b><i>observabilité · MLOps · DevOps</i></div>
+      <div class="layer"><b>Logiciel IA &amp; Kubernetes</b><i>Ubuntu + Kubernetes ou OpenShift</i></div>
+      <div class="row3">
+        <div class="layer"><b>Calcul</b><i>PowerEdge</i></div>
+        <div class="layer"><b>Réseau</b><i>fabric</i></div>
+        <div class="layer"><b>Stockage</b><i>PowerScale · PowerStore</i></div>
+      </div>
+      <p class="cap">Trois modules indépendants, des interfaces stables</p>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <nav class="toc" id="sommaire" aria-labelledby="toc-title">
+    <h2 id="toc-title">Sommaire</h2>
+    <ol>
+      <li><a href="#essentiel">L’essentiel</a></li>
+      <li><a href="#probleme">Le problème de l’infra figée</a></li>
+      <li><a href="#parcours">Pilote, production, expansion</a></li>
+      <li><a href="#adaptatif">Du statique à l’adaptatif</a></li>
+      <li><a href="#fondations">Les fondations modulaires</a></li>
+      <li><a href="#economie">L’économie du passage à l’échelle</a></li>
+      <li><a href="#leviers">Les six leviers</a></li>
+      <li><a href="#etapes">Le parcours en cinq étapes</a></li>
+      <li><a href="#validation">Validation et bonnes pratiques</a></li>
+      <li><a href="#gouvernance">Gouvernance et écosystème</a></li>
+      <li><a href="#conclusion">Conclusion</a></li>
+      <li><a href="#sources">Sources et crédits</a></li>
+    </ol>
+  </nav>
+
+  <main id="contenu" tabindex="-1">
+
+    <section id="essentiel" aria-labelledby="h-essentiel">
+      <p class="eyebrow">01 · Résumé</p>
+      <h2 id="h-essentiel">L’essentiel en cinq points</h2>
+      <p class="intro">La question n’est plus de savoir si l’IA est utile, mais comment faire tourner une vingtaine de modèles en production sur une infrastructure qui restera pertinente à la prochaine génération d’accélérateurs. Le livre blanc cherche à y répondre.</p>
+      <ul class="keys">
+        <li class="reveal"><b>L’infrastructure figée coûte cher</b><span>Achetée en bloc sur une prévision à trois ans, elle est soit surdimensionnée (capital immobilisé), soit sous-dimensionnée (le projet suivant achète sa propre plateforme).</span></li>
+        <li class="reveal"><b>Des modules indépendants</b><span>Calcul, réseau et stockage ont des interfaces stables : une nouvelle génération de GPU devient une décision de calcul, un jeu de données qui grossit une décision de stockage.</span></li>
+        <li class="reveal"><b>Quatre fondations validées</b><span>Un bac à sable pilote et trois fondations de production, de l’inférence à petite échelle à l’entraînement distribué, chacune avec une marge de croissance connue.</span></li>
+        <li class="reveal"><b>Une méthode de dimensionnement</b><span>Six leviers et un parcours en cinq étapes partent de la charge de travail plutôt que du matériel. Le choix du réseau (fabric) est celui qui engage le plus.</span></li>
+        <li class="reveal"><b>Un choix encadré</b><span>Des combinaisons validées, des limites de support claires et Dell Professional Services : quelqu’un reste responsable du résultat.</span></li>
+      </ul>
+      <div class="callout reveal">
+        <h3>Trois bénéfices mesurables, selon l’article</h3>
+        <p><strong>1.</strong> Le capital est engagé par paliers, sur une demande démontrée plutôt que sur une prévision. <strong>2.</strong> Le coût par résultat baisse à mesure qu’une fondation se remplit, car les frais fixes de plateforme ne sont payés qu’une fois. <strong>3.</strong> Absorber une nouvelle charge devient une décision de configuration, et non un nouveau cycle d’achat.</p>
+      </div>
+    </section>
+
+    <section id="probleme" aria-labelledby="h-probleme">
+      <p class="eyebrow">02 · Philosophie de la modularité</p>
+      <h2 id="h-probleme">Pourquoi l’infrastructure achetée « en bloc » finit par bloquer</h2>
+      <p>Les investissements accélèrent, mais beaucoup d’organisations planifient encore l’IA comme une application d’entreprise classique : prévision sur trois à cinq ans, plateforme achetée puis renouvelée d’un seul tenant. Or les paramètres qui déterminent le besoin évoluent plus vite qu’un plan d’amortissement.</p>
+      <div class="stats">
+        <div class="stat reveal"><div class="n">89,7 Md$</div><div class="l">de dépenses en infrastructure IA sur un seul trimestre de 2026</div></div>
+        <div class="stat reveal"><div class="n">&gt; 1 000 Md$</div><div class="l">de dépenses annuelles projetées d’ici 2029 (rapport IDC T1 2026)</div></div>
+        <div class="stat reveal"><div class="n">~18 mois</div><div class="l">entre deux générations d’accélérateurs, avec des écarts notables de mémoire, de bande passante et de performance par watt</div></div>
+      </div>
+      <p>Architectures de modèles, nombre de paramètres (distillation, quantification), fenêtres de contexte, frameworks de service : tout bouge. Un dimensionnement soigné peut être dépassé le trimestre suivant. Ce n’est pas que l’analyse était mauvaise : le terrain a changé. Dimensionner pour le pilote bride le succès ; dimensionner pour la cible de production immobilise du capital. Quand le premier projet dépasse sa plateforme, le second achète la sienne. Trois ou quatre fois plus tard, l’entreprise exploite des environnements parallèles qui ne partagent rien : chacun a son OS, sa distribution Kubernetes, sa pile de service, sa supervision, sa posture de sécurité et sa copie des données. Les GPU dorment dans l’un pendant que l’autre fait la queue.</p>
+      <h3>Trois schémas d’échec récurrents</h3>
+      <div class="cards3">
+        <article class="card reveal"><span class="tag">Le plus coûteux</span><h4>Renouvellement couplé</h4><p>Une nomenclature figée ne permet pas de mettre à jour un composant seul : tout renouvellement devient un remplacement complet.</p></article>
+        <article class="card reveal"><span class="tag">Le plus perturbant</span><h4>Plafond du réseau</h4><p>L’inférence simple se contente du trafic nord-sud. L’inférence distribuée et l’entraînement exigent du trafic est-ouest entre nœuds. Passer au fine-tuning devient alors une reconstruction.</p></article>
+        <article class="card reveal"><span class="tag">Le plus discret</span><h4>Duplication des données</h4><p>Chaque environnement isolé a besoin de sa propre copie du corpus, qu’il faut gouverner, sécuriser et tenir à jour.</p></article>
+      </div>
+      <p>Ensemble, ces schémas expliquent pourquoi tant de programmes IA calent <em>après</em> leur premier succès : données et outils cloisonnés, plateformes incohérentes, passage à l’échelle limité, failles de sécurité, manque de compétences. Une fois la charge de travail et la technique IA définies, la modularité est la réponse structurelle proposée : chaque couche, y compris l’orchestration, le pipeline de données et le modèle, se dimensionne et se renouvelle à son propre rythme.</p>
+    </section>
+
+    <section id="parcours" aria-labelledby="h-parcours">
+      <p class="eyebrow">03 · L’adoption en pratique</p>
+      <h2 id="h-parcours">Pilote, production, expansion : chaque étape prolonge la précédente</h2>
+      <p>La Dell AI Factory traduit le parcours d’adoption en configurations concrètes, chacune avec un chemin défini vers la suivante.</p>
+      <ol class="journey">
+        <li class="reveal"><div class="dot" aria-hidden="true">1</div><h3>Pilote</h3><p>Un nœud unique à deux GPU, déployé en bac à sable pour expérimenter et prouver la valeur. Point clé : ce nœud est réutilisable comme module d’expansion en production, donc le capital n’est jamais perdu.</p><span class="money">Dépense faible → produit une preuve</span></li>
+        <li class="reveal"><div class="dot" aria-hidden="true">2</div><h3>Production</h3><p>La fondation modulaire : calcul, réseau et stockage assemblés en plateforme validée. Ce n’est pas une configuration unique mais une série de points d’échelle. Le choix fixe un point de départ, pas une taille ni une génération technologique.</p><span class="money">Dépense sur un cas prouvé → produit une plateforme</span></li>
+        <li class="reveal"><div class="dot" aria-hidden="true">3</div><h3>Expansion</h3><p>On ajoute des modules d’expansion : du calcul pour de nouvelles charges, du stockage quand les données croissent. La fondation n’est ni remplacée, ni reconstruite, ni migrée. Elle est étendue.</p><span class="money">Dépense sur une demande démontrée → produit de la capacité</span></li>
+      </ol>
+      <p>L’infrastructure n’avance jamais loin devant le cas d’usage, et le cas d’usage n’attend jamais l’infrastructure. L’article ajoute que maîtriser toute la pile (matériel, logiciel, données, modèles) permet d’optimiser chemins de service, pipelines, stockage et réseau. La plateforme passe alors du statut de coût à celui de source de différenciation.</p>
+    </section>
+
+    <section id="adaptatif" aria-labelledby="h-adaptatif">
+      <p class="eyebrow">04 · Du statique à l’adaptatif</p>
+      <h2 id="h-adaptatif">Des frontières explicites, et un réseau à concevoir délibérément</h2>
+      <p>Toute plateforme a des couches. Elle est modulaire si les frontières entre ces couches sont assez bien définies pour être franchies indépendamment. Dans une plateforme monolithique, ces frontières sont implicites : on ne les découvre qu’à la première mise à niveau, quand un changement censé être local touche trois couches.</p>
+      <ul class="clean">
+        <li>Le <b>calcul</b> se connecte au réseau via Ethernet standard.</li>
+        <li>Le <b>stockage</b> expose sa capacité via des protocoles fichier et objet standard, pas un chemin propriétaire lié à une génération de calcul.</li>
+        <li><b>Kubernetes</b> s’intercale entre matériel et charge de travail : un déploiement de modèle ne dépend pas du nœud sur lequel il atterrit.</li>
+      </ul>
+      <p class="note">Chaque frontière est un contrat : tant qu’il tient, ce qui se trouve de part et d’autre peut être remplacé. Chaque couche suit alors son propre cycle de vie, et les changements se planifient au lieu de se négocier.</p>
+      <p>Le découplage ne répartit pas le coût du changement de façon égale. Ajouter des nœuds est routinier. Changer d’OS ou de pile logicielle IA est perturbant sans être structurel. <b>Le réseau est différent</b>, car toutes les autres couches s’y rattachent.</p>
+      <h3>Pourquoi le réseau conditionne tout le reste</h3>
+      <p>En inférence distribuée et en entraînement, un travail est réparti sur de nombreux GPU qui échangent leurs mises à jour après chaque passe. Ce trafic est-ouest est fréquent, et chaque échange ne se termine que lorsque le participant le plus lent a fini. Le réseau donne donc le rythme de tout le travail, d’où le besoin d’un réseau GPU dédié (backend) en plus du réseau nord-sud.</p>
+      <div class="tiers" role="list" aria-label="Paliers de réseau et croissance typique">
+        <div class="tier reveal" role="listitem"><div class="name">100G</div><div><div class="bar" aria-hidden="true"><span style="width:25%"></span></div><div class="desc">Croissance typique jusqu’à <b>16 nœuds et 64 GPU</b></div></div></div>
+        <div class="tier reveal" role="listitem"><div class="name">400G nord-sud</div><div><div class="bar" aria-hidden="true"><span style="width:70%"></span></div><div class="desc">Jusqu’à <b>64 nœuds et 256 GPU</b></div></div></div>
+        <div class="tier reveal" role="listitem"><div class="name">Double 400G + backend GPU</div><div><div class="bar" aria-hidden="true"><span style="width:100%"></span></div><div class="desc"><b>Au-delà</b>, y compris inférence distribuée et entraînement</div></div></div>
+      </div>
+      <p>La modularité casse le modèle « taille fixe » de deux façons : la croissance sans remplacement à l’intérieur d’une enveloppe, puis une route définie entre fondations. Le nœud pilote, les nœuds GPU et de calcul général suivent dans la fondation plus grande, et le stockage (indépendant du palier réseau) reste en place. Une nouvelle génération d’accélérateurs arrive comme module de calcul supplémentaire, à côté de la précédente.</p>
+      <p class="note">Choisir une fondation est donc important mais pas irréversible. L’article met en garde contre le réflexe inverse : prendre le plus gros réseau « par sécurité ». Une capacité de commutation jamais utilisée, c’est du capital sans retour.</p>
+    </section>
+
+    <section id="fondations" aria-labelledby="h-fondations">
+      <p class="eyebrow">05 · Fondations modulaires</p>
+      <h2 id="h-fondations">Une architecture en couches et quatre points de départ</h2>
+      <p>Prises ensemble, les couches forment une plateforme d’entreprise et pas un simple renouvellement matériel. Avec le temps, elle accueille l’automatisation de déploiement, les produits de données, les pipelines de modèles, les politiques et les intégrations.</p>
+      <div class="arch">
+        <div class="l top reveal"><b>Dell Automation Platform</b><span>Déploie des solutions standardisées depuis un catalogue de blueprints (assistants de connaissance, assistants de code, IA agentique, vision par ordinateur).</span></div>
+        <div class="l mid reveal"><b>Environnement d’exploitation</b><span>Observabilité, MLOps et DevOps uniformes : l’équipe qui gérait un nœud pilote gère un cluster de 64 nœuds avec les mêmes outils. C’est ce qui empêche la flexibilité de devenir de la fragmentation.</span></div>
+        <div class="l reveal"><b>Stockage de données</b><span>Indépendant du palier : les mêmes PowerScale et PowerStore servent toutes les configurations. Le jeu de données du pilote reste celui de la production, sans copie.</span></div>
+        <div class="l reveal"><b>Modules d’expansion</b><span>Étendent un seul axe à la fois : nœuds GPU ou de calcul général (bases vectorielles), stockage, réseau.</span></div>
+        <div class="l reveal"><b>Modules de fondation</b><span>La base validée : calcul, réseau et stockage testés comme un tout, avec un passage à l’échelle déjà déterminé.</span></div>
+      </div>
+
+      <h3>Ce qui définit une fondation</h3>
+      <p>Les fondations ne forment pas une simple gamme de tailles. Deux attributs ne s’ajustent pas par incréments : la <b>topologie du réseau</b> et la <b>classe de nœud</b> qui s’y connecte. Un réseau conçu pour le trafic de requêtes n’est pas une version réduite d’un réseau conçu pour la synchronisation. Un serveur rack à deux GPU diffère d’un châssis à huit GPU en alimentation, refroidissement et interconnexion. Tout le reste peut changer par ajout de modules.</p>
+
+      <div class="found">
+        <article class="f pilot reveal" aria-labelledby="f1">
+          <div class="top"><h3 id="f1">Pilot Foundation Module</h3><span class="lvl">bac à sable</span></div>
+          <p class="for">Monter un modèle, le connecter à des données réelles et produire un résultat que le métier peut évaluer.</p>
+          <dl><dt>Calcul</dt><dd>1 nœud, 2 GPU</dd><dt>Réseau</dt><dd>Aucun (ni nœud de gestion, ni stockage)</dd><dt>Évolution</dt><dd>Pas de chemin d’expansion, volontairement. Le nœud est réutilisable comme module d’expansion dans toute fondation de production.</dd></dl>
+          <p class="env">Capital engagé sur le programme IA, pas sur une hypothèse</p>
+        </article>
+        <article class="f reveal" aria-labelledby="f2">
+          <div class="top"><h3 id="f2">Small Inference Foundation</h3><span class="lvl">inférence · faible échelle</span></div>
+          <p class="for">Service LLM mono-modèle et RAG, ML traditionnel (XGBoost, clustering), inférence de vision par ordinateur.</p>
+          <dl><dt>Réseau</dt><dd>100G haute disponibilité, Dell PowerSwitch sous Dell SONiC</dd><dt>Calcul</dt><dd>Au moins 1 nœud GPU PowerEdge à 2 GPU</dd><dt>Logiciel</dt><dd>NVIDIA AI Enterprise ou pile open source</dd><dt>Stockage</dt><dd>Optionnel : PowerScale (3 nœuds min.) ou PowerStore</dd></dl>
+          <p class="env">Enveloppe : jusqu’à 16 nœuds / 64 GPU</p>
+        </article>
+        <article class="f reveal" aria-labelledby="f3">
+          <div class="top"><h3 id="f3">Enterprise Inference Foundation</h3><span class="lvl">inférence · haute échelle</span></div>
+          <p class="for">Service à haut débit de grands LLM et RAG pour plusieurs cas d’usage d’entreprise.</p>
+          <dl><dt>Réseau</dt><dd>400G HA, 64 ports, nord-sud ; PowerSwitch (SONiC) ou switchs NVIDIA (SONiC ou Cumulus Linux)</dd><dt>Calcul</dt><dd>Au choix, cohabitation possible : serveurs rack 2 GPU ou nœuds accélérés 8 GPU</dd><dt>Logiciel</dt><dd>NVIDIA AI Enterprise, Red Hat AI Factory software ou open source</dd></dl>
+          <p class="env">Enveloppe : jusqu’à 64 nœuds / 256 GPU (×4)</p>
+        </article>
+        <article class="f reveal" aria-labelledby="f4">
+          <div class="top"><h3 id="f4">Distributed AI Model Foundation</h3><span class="lvl">entraînement · fine-tuning</span></div>
+          <p class="for">Fine-tuning et entraînement à grande échelle, inférence distribuée, service de grands LLM, entraînement multimodal. Aussi appelée « fondation de fine-tuning ».</p>
+          <dl><dt>Réseau</dt><dd>Seule fondation en double 400G HA, nord-sud et est-ouest, avec réseau GPU dédié</dd><dt>Calcul</dt><dd>Au moins 2 nœuds GPU ; châssis PowerEdge 8 GPU NVIDIA haut de gamme ou AMD</dd><dt>Logiciel</dt><dd>NVIDIA : NVIDIA AI Enterprise ou Red Hat AI Factory software · AMD : ROCm · ou open source auto-supporté</dd></dl>
+          <p class="env">Enveloppe : de 2 nœuds à plus de 64 nœuds / 256 GPU</p>
+        </article>
+      </div>
+      <p class="note">Avec des GPU NVIDIA et des switchs Spectrum-X sous Cumulus Linux, la Distributed AI Model Foundation est alignée sur la NVIDIA Reference Architecture. Son minimum de deux nœuds tient à la nature de la charge, pas à une barrière d’entrée : une entreprise qui n’a besoin que d’un nœud relève d’une fondation d’inférence.</p>
+
+      <h3>Enveloppes de croissance</h3>
+      <div class="envelope" role="img" aria-label="Enveloppes de croissance en nombre de nœuds : pilote 1 nœud ; Small Inference jusqu’à 16 nœuds et 64 GPU ; Enterprise Inference jusqu’à 64 nœuds et 256 GPU ; Distributed AI Model au-delà de 64 nœuds et 256 GPU">
+        <div class="row"><span>Pilot</span><div class="track"><div class="fill" style="width:6%">1</div></div></div>
+        <div class="row"><span>Small Inference</span><div class="track"><div class="fill" style="width:22%">≤ 16 · 64 GPU</div></div></div>
+        <div class="row"><span>Enterprise Inference</span><div class="track"><div class="fill" style="width:78%">≤ 64 nœuds · 256 GPU</div></div></div>
+        <div class="row"><span>Distributed AI Model</span><div class="track"><div class="fill open" style="width:100%">2 → au-delà de 64 nœuds · 256 GPU</div></div></div>
+        <div class="axis" aria-hidden="true"><div></div><div><span>1 nœud</span><span>16</span><span>64</span><span>64+</span></div></div>
+      </div>
+      <p style="font-size:14px;color:var(--muted)">Schéma indicatif, échelle non linéaire. Chaque palier est atteint en ajoutant des modules d’expansion, sans seconde plateforme.</p>
+
+      <h3>Socle commun à toutes les fondations de production</h3>
+      <div class="tablewrap">
+        <table>
+          <caption>Ce qui ne change pas d’un palier à l’autre</caption>
+          <thead><tr><th scope="col">Élément</th><th scope="col">Ce que dit l’article</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Nœuds de gestion</th><td>1 à 4 PowerEdge 1U dédiés au plan de contrôle Kubernetes. Un seul suffit pour un petit déploiement ; la production d’entreprise en demande au moins 3 pour la haute disponibilité (minimum de Kubernetes d’entreprise).</td></tr>
+            <tr><th scope="row">OS + Kubernetes validés</th><td>Deux combinaisons, choisies une fois pour tout l’environnement : Ubuntu Server avec Kubernetes upstream, ou Red Hat OpenShift.</td></tr>
+            <tr><th scope="row">Pile IA sur Ubuntu</th><td>NVIDIA AI Enterprise (frameworks, microservices d’inférence et outils supportés) ou pile open source.</td></tr>
+            <tr><th scope="row">Pile IA sur OpenShift</th><td>Red Hat AI Factory software : NVIDIA AI Enterprise combiné à Red Hat AI Enterprise, avec gestion du cycle de vie des modèles et multi-tenance.</td></tr>
+            <tr><th scope="row">Différences entre paliers</th><td>Le réseau et la classe de nœud, pas le mode de gestion. Une équipe qui en exploite un peut en exploiter un autre.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="economie" aria-labelledby="h-economie">
+      <p class="eyebrow">06 · Économie</p>
+      <h2 id="h-economie">Payer les frais fixes une fois, les partager ensuite</h2>
+      <p>Le premier nœud d’une fondation porte les frais fixes de plateforme : réseau, nœuds de gestion, licences, intégration, courbe d’apprentissage. Rien de cela n’augmente avec la charge, donc chaque nœud ajouté fait baisser le coût par résultat. Sur plusieurs années, l’effet principal est que la même base se partage entre <em>charges de travail</em>, pas seulement entre nœuds : le deuxième cas d’usage hérite de tout ce que le premier a payé, et son coût marginal se limite au calcul (et au stockage si nécessaire).</p>
+      <div class="cards3">
+        <div class="card reveal"><span class="tag">Plateforme fixe</span><p>Le deuxième cas d’usage tient dans la capacité achetée, ou déclenche un second achat avec tous les frais fixes.</p></div>
+        <div class="card reveal"><span class="tag">4 silos</span><p>Quatre environnements isolés : les frais fixes sont payés quatre fois et une seule équipe gère quatre plateformes.</p></div>
+        <div class="card reveal"><span class="tag">Modulaire</span><p>Les frais fixes sont payés une fois. L’IA se gère comme un portefeuille d’initiatives, pas comme une série d’achats de plateformes.</p></div>
+      </div>
+      <div class="callout reveal">
+        <h3>81 % : ce que dit (et ne dit pas) l’étude Gartner citée</h3>
+        <p>Dans une enquête Gartner de septembre 2026 menée auprès de 1 303 organisations, celles qui gèrent l’IA comme un portefeuille (mesure des retours, réallocation, arrêt des initiatives peu performantes) déclarent des retours positifs sur <strong>81 %</strong> de leurs initiatives IA.</p>
+        <p>L’article précise que <strong>l’enquête ne relie pas ces résultats à une infrastructure particulière</strong>, et qu’une bonne part du taux vient de la discipline elle-même. Son argument est plus limité : une fondation modulaire facilite cette discipline, car la capacité libérée par une initiative arrêtée est absorbée par la suivante au lieu de rester inutilisée.</p>
+      </div>
+      <h3>L’unité de mesure : le coût par token</h3>
+      <div class="formula" role="img" aria-label="Coût par token égal au coût complet de la plateforme sur une période divisé par les tokens servis sur cette période">
+        Coût par token =
+        <span class="frac"><span>coût complet de la plateforme sur la période</span><span>tokens servis sur la période</span></span>
+      </div>
+      <p>La mutualisation fait baisser le numérateur à mesure qu’on ajoute des charges. Le dénominateur dépend de l’utilisation des GPU, de la taille et du mix des modèles, de la taille de lot et de la concurrence, des longueurs de séquence et des objectifs de latence. Comme l’infrastructure coûte le même prix, que ses GPU soient occupés ou non, toute capacité inutilisée renchérit chaque token servi. L’article renvoie à la ressource Dell AI Factory with NVIDIA Tokenomics pour aller plus loin.</p>
+    </section>
+
+    <section id="leviers" aria-labelledby="h-leviers">
+      <p class="eyebrow">07 · Le parcours validé</p>
+      <h2 id="h-leviers">Les six leviers : partir de la charge de travail, pas du matériel</h2>
+      <p>L’erreur la plus fréquente, selon l’article : partir d’un accélérateur, trouver un nœud qui l’héberge, puis justifier la plateforme a posteriori. ML traditionnel, modèles de décision, vision, petits et grands modèles de langage imposent des exigences très différentes. Les six leviers (<em>Six Levers</em>) sont les dimensions qui servent à dimensionner un environnement. Chaque réponse réduit l’espace des configurations avant même de citer un produit.</p>
+      <ol class="levers">
+        <li class="lever reveal"><span class="num">LEVIER 1</span><h3>Modèle et taille</h3><p class="q">Quels modèles, de quelle taille ?</p><p>Toute la gamme attendue sur la durée de vie, pas le modèle testé aujourd’hui. Fixe le plancher de mémoire GPU et dit si un modèle tient sur un accélérateur, un nœud ou plusieurs. L’architecture compte aussi : un mixture-of-experts et un modèle dense de même taille n’ont pas les mêmes besoins.</p></li>
+        <li class="lever reveal"><span class="num">LEVIER 2</span><h3>Exigences en tokens</h3><p class="q">Quel débit, à quelle latence ?</p><p>Une cible en couple, pas un chiffre unique. Un service jugé sur le temps au premier token a besoin de marge ; un traitement batch nocturne doit tourner à plein. Dimensionner sur la moyenne des deux ne satisfait ni l’un ni l’autre.</p></li>
+        <li class="lever reveal"><span class="num">LEVIER 3</span><h3>Nombre d’utilisateurs</h3><p class="q">Combien d’utilisateurs simultanés au pic ?</p><p>Le cache clé-valeur grandit avec le nombre de requêtes et la longueur des conversations, au point de dépasser souvent les poids du modèle. C’est la réponse la plus susceptible de changer : elle mérite la plus grande marge.</p></li>
+        <li class="lever reveal"><span class="num">LEVIER 4</span><h3>Énergie et refroidissement</h3><p class="q">Que permet le site ?</p><p>Cette question peut éliminer d’emblée des configurations. Les fondations décrites sont aujourd’hui optimisées pour le refroidissement par air ; pour plus de densité, Dell propose des serveurs et racks PowerEdge à refroidissement liquide.</p></li>
+        <li class="lever reveal"><span class="num">LEVIER 5</span><h3>Gravité des données</h3><p class="q">Où vivent les données, à quelle fréquence bougent-elles ?</p><p>Mieux vaut amener le calcul aux données. Selon une enquête Bain &amp; Company de 2026 auprès de 951 grandes entreprises, un accès fiable aux données est le premier facteur qui distingue les organisations qui tirent de la valeur de l’IA.</p></li>
+        <li class="lever key reveal"><span class="badge">décisif</span><span class="num">LEVIER 6</span><h3>Réseau de données</h3><p class="q">Que requiert le schéma de trafic ?</p><p>Requête-réponse seulement, ou synchronisation soutenue entre GPU ? Cette réponse gouverne les autres : elle désigne le palier de fondation, et donc l’enveloppe de croissance.</p></li>
+      </ol>
+      <p class="note">Peu d’entreprises peuvent répondre à tout avec certitude six mois à l’avance, et le cadre ne l’exige pas. En cas de doute : dimensionner pour la charge connue aujourd’hui, choisir la fondation dont l’enveloppe couvre la plage plausible, puis ajouter des modules à mesure que les données d’usage remplacent les estimations.</p>
+    </section>
+
+    <section id="etapes" aria-labelledby="h-etapes">
+      <p class="eyebrow">08 · Méthode</p>
+      <h2 id="h-etapes">Le parcours en cinq étapes, dans cet ordre</h2>
+      <p>Chaque étape utilise le résultat de la précédente. L’ordre garantit que la décision la moins réversible est prise avec le plus d’informations.</p>
+      <ol class="steps">
+        <li class="reveal"><span class="s" aria-hidden="true">1</span><div><h3>Définir le cas d’usage et l’échelle</h3><p>Traduire les leviers en exigence écrite : technique et modèles, débit et latence, concurrence au pic, contraintes du site, topologie des données, lieu d’exécution. Aucune décision matérielle à ce stade.</p></div><span class="rev i">Référence</span></li>
+        <li class="reveal"><span class="s" aria-hidden="true">2</span><div><h3>Choisir le GPU et la configuration de nœud</h3><p>Associer les modèles à la mémoire des accélérateurs, la concurrence au nombre de nœuds. Beaucoup de modèles modestes : plus de nœuds à moins de GPU. Peu de grands modèles : moins de nœuds à 8 GPU, avec une interconnexion forte.</p></div><span class="rev r">Réversible</span></li>
+        <li class="reveal"><span class="s" aria-hidden="true">3</span><div><h3>Aligner OS, orchestration et pile IA</h3><p>Choisir une fois pour tout l’environnement parmi les deux options validées. La pile suit : NVIDIA AI Enterprise, Red Hat AI Factory software (cycle de vie des modèles, tenance) ou open source si l’équipe sait l’assumer.</p></div><span class="rev r">Réversible</span></li>
+        <li class="reveal"><span class="s" aria-hidden="true">4</span><div><h3>Choisir l’architecture réseau</h3><p>100G pour une inférence contenue, 400G nord-sud pour l’inférence à grande échelle, double 400G avec backend GPU dès que l’entraînement distribué est envisagé. C’est la décision qui porte le plus loin.</p></div><span class="rev k">Fixe l’enveloppe</span></li>
+        <li class="reveal"><span class="s" aria-hidden="true">5</span><div><h3>Raccorder le stockage</h3><p>PowerScale (3 nœuds min.) pour l’accès en débit à de grands volumes non structurés ; PowerStore pour les cas structurés et mixtes. En dernier, car il est indépendant du palier réseau : on peut l’ajouter, l’étendre ou le différer.</p></div><span class="rev i">Indépendant</span></li>
+      </ol>
+      <p>La plupart des entreprises ne mèneront pas ce parcours seules : les ingénieurs Dell peuvent le dérouler avec le client et en tirer une configuration validée et une nomenclature (BOM).</p>
+    </section>
+
+    <section id="validation" aria-labelledby="h-validation">
+      <p class="eyebrow">09 · Limites validées</p>
+      <h2 id="h-validation">Le choix, oui, mais parmi des combinaisons testées</h2>
+      <p>Toute combinaison techniquement possible n’est pas validée. Une configuration peut être assemblée à partir de composants supportés et ne pas être elle-même supportée, si ces composants n’ont pas été qualifiés ensemble à cette échelle. Le parcours doit donc se dérouler face à l’ensemble des combinaisons validées, pas face à un catalogue de composants.</p>
+      <div class="path3">
+        <div class="reveal"><b>Combinaisons illimitées</b>Intégration et tests à la charge de l’équipe projet, au détriment des résultats métier.</div>
+        <div class="mid reveal"><b>Modularité validée</b>Un large choix parmi des combinaisons que Dell a testées et supporte, avec des attentes de performance et un engagement de support. Chaque problème de performance a un responsable.</div>
+        <div class="reveal"><b>Configuration rigide unique</b>Évite les tests en supprimant le choix.</div>
+      </div>
+
+      <h3>Pratiques pour éviter les échecs courants</h3>
+      <ol class="practices">
+        <li><b>Obtenir le soutien de la direction sur une courte liste de cas d’usage</b>Avec un sponsor et un budget chacun. Sans sponsor, un pilote reste un pilote.</li>
+        <li><b>Dimensionner la mémoire GPU sur le portefeuille de modèles</b>Un modèle qui ne tient pas en mémoire ne tourne pas lentement : il ne tourne pas du tout. Compter le cache clé-valeur au pic.</li>
+        <li><b>Fixer le profil de latence avant de dimensionner</b>Temps réel et batch veulent des points de fonctionnement opposés : réserver de la capacité ou séparer les nœuds.</li>
+        <li><b>Traiter le réseau comme une décision d’entraînement</b>Si le fine-tuning figure dans le plan à deux ans, dimensionner pour les rafales de synchronisation, pas pour la moyenne.</li>
+        <li><b>Placer le calcul par rapport aux données</b>Les mouvements de données supposés gratuits font glisser les plannings, et les obligations de résidence peuvent invalider un design.</li>
+        <li><b>Choisir la plateforme que l’équipe sait exploiter sous pression</b>Les deux options sont validées : trancher selon les standards, la conformité, le support et les compétences.</li>
+        <li><b>Faire appel à Dell Professional Services pour le premier déploiement</b>L’intégration à l’identité, aux données, à la sécurité et à la supervision est là où les premiers projets prennent du retard.</li>
+        <li><b>Provisionner le palier suivant, pas le pic final</b>Acheter trois ans de prévision dès le premier jour annule le bénéfice des modules d’expansion.</li>
+        <li><b>Connaître les signaux de changement de fondation</b>Les surveiller permet de planifier la transition au lieu de la subir (voir ci-dessous).</li>
+      </ol>
+      <h3>Quatre signaux qui annoncent le passage à une fondation plus grande</h3>
+      <ul class="signals">
+        <li class="reveal"><b>SIGNAL 1</b>Utilisation soutenue du réseau au pic</li>
+        <li class="reveal"><b>SIGNAL 2</b>Files d’attente qui persistent après ajout de nœuds</li>
+        <li class="reveal"><b>SIGNAL 3</b>Limite de nœuds ou de GPU en approche</li>
+        <li class="reveal"><b>SIGNAL 4</b>Nouvelle classe de charge au schéma de trafic différent</li>
+      </ul>
+    </section>
+
+    <section id="gouvernance" aria-labelledby="h-gouvernance">
+      <p class="eyebrow">10 · Gouvernance et écosystème</p>
+      <h2 id="h-gouvernance">Ce qui fait d’une plateforme modulaire un produit, et pas un projet</h2>
+      <p>La modularité crée du choix, donc la possibilité de mal choisir. La couche de gouvernance comble cet écart.</p>
+      <h3>Le programme Dell AI Ecosystem</h3>
+      <p>Publier une longue liste de fournisseurs compatibles ne coûte presque rien et transfère le risque d’intégration au client. Le programme Dell AI Ecosystem fait le choix inverse : les solutions partenaires sont validées sur la Dell AI Factory par l’ingénierie Dell, par le partenaire ou conjointement. L’écosystème couvre le runtime, les modèles, la sécurité de l’IA, l’outillage d’exploitation et l’observabilité, ainsi que des cas d’usage transverses (IA agentique, assistants de code, vision). Un assistant de connaissance dépend en effet de plusieurs fournisseurs, et chaque frontière entre eux est un point de défaillance pour une pile non validée.</p>
+      <h3>Des blueprints à deux niveaux, via la Dell Automation Platform</h3>
+      <div class="cards3" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+        <div class="card reveal"><span class="tag">Niveau plateforme</span><h4>Dell AI Factory blueprints</h4><p>Transforment le matériel en plateforme prête pour l’IA (OS, pilotes d’accélérateurs, orchestration, runtime GPU) en une couche testée. Déployés par Dell Professional Services.</p></div>
+        <div class="card reveal"><span class="tag">Niveau charge</span><h4>AI workload blueprints</h4><p>Validés avec les partenaires et publiés dans le catalogue. Déployables par l’équipe du client ou par Dell Professional Services, avec versions résolues, ressources caractérisées et séquence scriptée.</p></div>
+      </div>
+      <p>Le gain se répète à chaque déploiement de blueprint. Il est donc maximal dans les environnements que la modularité produit, où une fondation accueille plusieurs charges au fil du temps.</p>
+      <h3>Services et support</h3>
+      <p>Dell Professional Services accompagnent tout le cycle : définition des besoins, mise en production, déploiement du cadre d’automatisation, adoption. Le support technique Dell couvre la Dell Automation Platform et l’infrastructure Dell AI Factory associée, à condition de respecter les bonnes pratiques et matrices de compatibilité publiées. C’est la traduction opérationnelle de la limite validée.</p>
+      <h3>Sécurité</h3>
+      <p>L’article adopte une position délibérément non prescriptive : la sécurité s’évalue par rapport à un profil de menace, et des contrôles supplémentaires peuvent gêner des usages légitimes. Les clients sont invités à évaluer leur contexte. Un guide de bonnes pratiques n’est pas une analyse complète des menaces. Les recommandations à jour se trouvent dans le Dell Security and Trust Center, et les plateformes partenaires doivent être évaluées séparément.</p>
+    </section>
+
+    <section id="conclusion" aria-labelledby="h-conclusion">
+      <p class="eyebrow">11 · Conclusion</p>
+      <h2 id="h-conclusion">Transformer un succès en programme</h2>
+      <p>Les pilotes fonctionnent. Le problème est désormais de transformer un succès en programme, et c’est l’infrastructure qui le tranche. Selon l’article, le résultat est concret :</p>
+      <ul class="outcomes">
+        <li>La plateforme ne limite plus ce que le métier peut tenter.</li>
+        <li>Le capital est engagé sur des preuves, pas sur des prévisions.</li>
+        <li>Le deuxième cas d’usage réutilise l’infrastructure partagée et réduit les coûts de déploiement marginaux.</li>
+        <li>Une nouvelle génération d’accélérateurs s’ajoute, au lieu d’imposer une migration.</li>
+        <li>Quand la charge change, la réponse est une décision de configuration, pas un cycle d’achat.</li>
+      </ul>
+      <h3>Prochaines étapes recommandées par l’article</h3>
+      <ul class="clean">
+        <li>Partir d’une conversation sur l’échelle, pas d’une nomenclature.</li>
+        <li>Appliquer les six leviers à ses propres charges, en restant lucide sur l’horizon de croissance.</li>
+        <li>Lancer un pilote si le cas d’usage n’est pas prouvé : le matériel sera réutilisé dans tous les cas.</li>
+        <li>Impliquer Dell Professional Services tôt, quand leurs conseils peuvent encore changer le design au lieu de servir à le rattraper.</li>
+      </ul>
+      <p class="closing">L’infrastructure IA continuera d’évoluer. Autant construire quelque chose qui s’y attend.</p>
+    </section>
+  </main>
+</div>
+
+<footer id="sources" aria-labelledby="h-sources">
+  <div class="in">
+    <h2 id="h-sources">Sources et crédits</h2>
+    <dl>
+      <dt>Article source</dt>
+      <dd><a href="https://www.dell.com/en-us/infohub/articles/built-to-adapt-the-dell-ai-factory-modular-framework-delivering-flexible-validated-ai-infrastructure-for-enterprise-scale" rel="noopener">Built to Adapt: The Dell AI Factory Modular Framework — Delivering Flexible, Validated AI Infrastructure for Enterprise Scale</a> (Dell Technologies InfoHub, en anglais)</dd>
+      <dt>Auteur</dt><dd>Fabio Souza (AI Solutions Technical Marketing Engineer)</dd>
+      <dt>Contributeurs</dt><dd>Oliver Kaven et Trevor Ratliff (Product Managers)</dd>
+      <dt>Dates</dt><dd>Publication InfoHub : 18 novembre 2026 · Version 1.0 : octobre 2026</dd>
+      <dt>Données tierces citées</dt><dd>IDC (rapport T1 2026), Gartner (enquête de septembre 2026, 1 303 organisations), Bain &amp; Company (enquête 2026, 951 entreprises). Ces chiffres sont rapportés tels que cités dans l’article ; les études originales n’ont pas été consultées.</dd>
+      <dt>Visuels</dt><dd>Les schémas de cette page ont été réalisés en HTML/CSS à partir du texte de l’article. Ce ne sont pas des reproductions des figures originales. Aucune image ni logo externe n’est utilisé.</dd>
+    </dl>
+    <p class="small">Cette page est une synthèse reformulée et traduite en français, pas une traduction officielle. Dell Technologies, Dell, PowerEdge, PowerScale, PowerStore et PowerSwitch sont des marques de Dell Inc. ou de ses filiales. NVIDIA, AMD, Red Hat, OpenShift, Ubuntu et les autres marques citées appartiennent à leurs détenteurs respectifs. Pour toute décision d’achat ou de configuration, se référer à l’article original et aux matrices de compatibilité Dell.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  document.body.classList.remove('no-js');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // reveal
+  var items = document.querySelectorAll('.reveal');
+  if (!reduce && 'IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{rootMargin:'0px 0px -8% 0px'});
+    items.forEach(function(el){io.observe(el);});
+  } else { items.forEach(function(el){el.classList.add('in');}); }
+  // progress
+  var bar = document.querySelector('.progress');
+  function prog(){var h=document.documentElement;var max=h.scrollHeight-h.clientHeight;bar.style.width=(max>0?(h.scrollTop/max*100):0)+'%';}
+  window.addEventListener('scroll',prog,{passive:true});prog();
+  // toc toggle
+  var btn=document.querySelector('.toc-btn'), toc=document.getElementById('sommaire');
+  function close(){toc.classList.remove('open');btn.setAttribute('aria-expanded','false');}
+  btn.addEventListener('click',function(){var o=toc.classList.toggle('open');btn.setAttribute('aria-expanded',String(o));if(o){var a=toc.querySelector('a');a&&a.focus();}});
+  toc.addEventListener('click',function(e){if(e.target.closest('a'))close();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&toc.classList.contains('open')){close();btn.focus();}});
+  // scrollspy
+  var links=[].slice.call(toc.querySelectorAll('a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));});
+  function spy(){var y=window.scrollY+120,cur=0;secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i;});
+    if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-4)cur=secs.length-1;
+    links.forEach(function(a,i){if(i===cur)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});}
+  window.addEventListener('scroll',spy,{passive:true});spy();
+})();
+</script>
+</body>
+</html>
